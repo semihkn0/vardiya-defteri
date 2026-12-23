@@ -1,0 +1,374 @@
+import 'package:sqflite/sqflite.dart';
+
+import '../models/fis.dart';
+import '../models/kart.dart';
+import '../models/nakit.dart';
+import '../models/vardiya.dart';
+import '../models/vardiya_detayi.dart';
+
+/// Kullanıcıya olduğu gibi gösterilebilecek, kurala takılan işlem hatası.
+class DefterHatasi implements Exception {
+  const DefterHatasi(this.mesaj);
+
+  final String mesaj;
+
+  @override
+  String toString() => mesaj;
+}
+
+/// Veritabanı işlemleri. Her çağrı veri diske yazıldıktan sonra tamamlanır.
+class Depo {
+  Depo(this.db);
+
+  final Database db;
+
+  // --- Kartlar ---
+
+  Future<List<Kart>> kartlar() async =>
+      (await db.query('kart', orderBy: 'sira, id')).map(Kart.satirdan).toList();
+
+  Future<void> kartlariEkle(List<Kart> yeniler) => db.transaction((t) async {
+    for (final kart in yeniler) {
+      await t.insert('kart', kart.satira());
+    }
+  });
+
+  Future<void> kartGuncelle(Kart kart) =>
+      db.update('kart', kart.satira(), where: 'id = ?', whereArgs: [kart.id]);
+
+  Future<void> kartlariSirala(List<int> kimlikler) => db.transaction((t) async {
+    for (var i = 0; i < kimlikler.length; i++) {
+      await t.update(
+        'kart',
+        {'sira': i},
+        where: 'id = ?',
+        whereArgs: [kimlikler[i]],
+      );
+    }
+  });
+
+  Future<int> kartFisSayisi(int kartId) async =>
+      Sqflite.firstIntValue(
+        await db.rawQuery('SELECT COUNT(*) FROM fis WHERE kart_id = ?', [
+          kartId,
+        ]),
+      ) ??
+      0;
+
+  Future<void> kartSil(int kartId) => db.transaction((t) async {
+    final fisler = await t.query(
+      'fis',
+      columns: ['id'],
+      where: 'kart_id = ?',
+      whereArgs: [kartId],
+      limit: 1,
+    );
+    if (fisler.isNotEmpty) {
+      throw const DefterHatasi('Fişi olan kart silinemez, pasife alabilirsin.');
+    }
+    await t.delete('kart', where: 'id = ?', whereArgs: [kartId]);
+  });
+
+  // --- Vardiya ---
+
+  Future<int> vardiyaBaslat({
+    required DateTime zaman,
+    required int baslangicBozukKurus,
+  }) => db.transaction((t) async {
+    await _acikVardiyaOlmasin(t);
+    return t.insert('vardiya', {
+      'baslangic': zaman.millisecondsSinceEpoch,
+      'baslangic_bozuk_kurus': baslangicBozukKurus,
+      'durum': 'acik',
+    });
+  });
+
+  Future<void> baslangicBozukKaydet(int vardiyaId, int kurus) =>
+      _acikVardiyayiGuncelle(vardiyaId, {'baslangic_bozuk_kurus': kurus});
+
+  Future<void> pompaSatisiKaydet(int vardiyaId, int? kurus) =>
+      _acikVardiyayiGuncelle(vardiyaId, {'pompa_satis_kurus': kurus});
+
+  Future<void> vardiyaNotuKaydet(int vardiyaId, String? not) =>
+      _acikVardiyayiGuncelle(vardiyaId, {'not_metni': _notTemizle(not)});
+
+  /// Yeniden açılıp tekrar kapatılan vardiyada ilk bitiş saati korunur.
+  Future<void> vardiyaKapat(int vardiyaId, DateTime zaman) =>
+      db.transaction((t) async {
+        final satir = await _acikVardiya(t, vardiyaId);
+        if (satir['sayim_yontemi'] == null) {
+          throw const DefterHatasi('Vardiyayı kapatmadan önce nakiti say.');
+        }
+        await t.update(
+          'vardiya',
+          {
+            'durum': 'kapali',
+            'bitis': satir['bitis'] ?? zaman.millisecondsSinceEpoch,
+          },
+          where: 'id = ?',
+          whereArgs: [vardiyaId],
+        );
+      });
+
+  Future<void> vardiyaYenidenAc(int vardiyaId) => db.transaction((t) async {
+    await _acikVardiyaOlmasin(t);
+    await t.update(
+      'vardiya',
+      {'durum': 'acik'},
+      where: 'id = ?',
+      whereArgs: [vardiyaId],
+    );
+  });
+
+  // --- Fişler ---
+
+  Future<Fis> fisEkle({
+    required int vardiyaId,
+    required int kartId,
+    required int tutarKurus,
+    required DateTime saat,
+    String? not,
+  }) => db.transaction((t) async {
+    await _acikVardiya(t, vardiyaId);
+    final id = await t.insert('fis', {
+      'vardiya_id': vardiyaId,
+      'kart_id': kartId,
+      'tutar_kurus': tutarKurus,
+      'saat': saat.millisecondsSinceEpoch,
+      'not_metni': _notTemizle(not),
+    });
+    return Fis(
+      id: id,
+      vardiyaId: vardiyaId,
+      kartId: kartId,
+      tutarKurus: tutarKurus,
+      saat: saat,
+      not: _notTemizle(not),
+    );
+  });
+
+  Future<void> fisGuncelle(
+    Fis fis, {
+    required int kartId,
+    required int tutarKurus,
+    String? not,
+  }) => db.transaction((t) async {
+    await _acikVardiya(t, fis.vardiyaId);
+    await t.update(
+      'fis',
+      {
+        'kart_id': kartId,
+        'tutar_kurus': tutarKurus,
+        'not_metni': _notTemizle(not),
+      },
+      where: 'id = ?',
+      whereArgs: [fis.id],
+    );
+  });
+
+  Future<void> fisSil(Fis fis) => db.transaction((t) async {
+    await _acikVardiya(t, fis.vardiyaId);
+    await t.delete('fis', where: 'id = ?', whereArgs: [fis.id]);
+  });
+
+  // --- Nakit ---
+
+  Future<void> nakitEkle(
+    NakitTuru tur, {
+    required int vardiyaId,
+    required int tutarKurus,
+    required DateTime saat,
+    String? not,
+  }) => db.transaction((t) async {
+    await _acikVardiya(t, vardiyaId);
+    await t.insert(tur.tablo, {
+      'vardiya_id': vardiyaId,
+      'tutar_kurus': tutarKurus,
+      'saat': saat.millisecondsSinceEpoch,
+      'not_metni': _notTemizle(not),
+    });
+  });
+
+  Future<void> nakitGuncelle(
+    NakitKaydi kayit, {
+    required int tutarKurus,
+    String? not,
+  }) => db.transaction((t) async {
+    await _acikVardiya(t, kayit.vardiyaId);
+    await t.update(
+      kayit.tur.tablo,
+      {'tutar_kurus': tutarKurus, 'not_metni': _notTemizle(not)},
+      where: 'id = ?',
+      whereArgs: [kayit.id],
+    );
+  });
+
+  Future<void> nakitSil(NakitKaydi kayit) => db.transaction((t) async {
+    await _acikVardiya(t, kayit.vardiyaId);
+    await t.delete(kayit.tur.tablo, where: 'id = ?', whereArgs: [kayit.id]);
+  });
+
+  Future<void> sayimYontemiKaydet(int vardiyaId, SayimYontemi yontem) =>
+      _acikVardiyayiGuncelle(vardiyaId, {'sayim_yontemi': yontem.name});
+
+  Future<void> sayimAdediKaydet(int vardiyaId, ParaBirimi birim, int adet) =>
+      db.transaction((t) async {
+        await _acikVardiya(t, vardiyaId);
+        // UPSERT Android 11 öncesinde yok; REPLACE hepsinde çalışır.
+        await t.insert('nakit_sayim', {
+          'vardiya_id': vardiyaId,
+          'tur': birim.tur.name,
+          'deger_kurus': birim.degerKurus,
+          'adet': adet,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+        await t.update(
+          'vardiya',
+          {'sayim_yontemi': SayimYontemi.adet.name},
+          where: 'id = ?',
+          whereArgs: [vardiyaId],
+        );
+      });
+
+  Future<void> sayimToplamiKaydet(int vardiyaId, int kurus) =>
+      _acikVardiyayiGuncelle(vardiyaId, {
+        'sayim_yontemi': SayimYontemi.toplam.name,
+        'sayilan_toplam_kurus': kurus,
+      });
+
+  // --- Okuma ---
+
+  Future<VardiyaDetayi?> detay(int vardiyaId) async {
+    final sonuc = await _detaylar('id = ?', [vardiyaId]);
+    return sonuc.isEmpty ? null : sonuc.first;
+  }
+
+  Future<VardiyaDetayi?> acikVardiya() async {
+    final sonuc = await _detaylar("durum = 'acik'", const []);
+    return sonuc.isEmpty ? null : sonuc.first;
+  }
+
+  /// [ay] içinde BAŞLAYAN vardiyalar, yeniden eskiye. Gece yarısını geçen vardiya
+  /// bölünmez; tümüyle başladığı aya aittir.
+  Future<List<VardiyaDetayi>> ayinVardiyalari(DateTime ay) =>
+      _detaylar('baslangic >= ? AND baslangic < ?', [
+        DateTime(ay.year, ay.month).millisecondsSinceEpoch,
+        DateTime(ay.year, ay.month + 1).millisecondsSinceEpoch,
+      ]);
+
+  Future<List<VardiyaDetayi>> _detaylar(
+    String kosul,
+    List<Object?> args,
+  ) async {
+    // Tek gidişte okunur; hem hızlıdır hem de bütün tablolar aynı ana aittir.
+    // Kayıtlar saate göre değil giriş sırasına göre dizilir: telefonun saati
+    // geri giderse "son fiş" yanlış çıkar, Geri Al başka fişi silerdi.
+    final toplu = db.batch()
+      ..query(
+        'vardiya',
+        where: kosul,
+        whereArgs: args,
+        orderBy: 'baslangic DESC, id DESC',
+      );
+    void ekle(String tablo, String sira) => toplu.query(
+      tablo,
+      where: 'vardiya_id IN (SELECT id FROM vardiya WHERE $kosul)',
+      whereArgs: args,
+      orderBy: sira,
+    );
+    ekle('fis', 'id');
+    ekle(NakitTuru.giris.tablo, 'id');
+    ekle(NakitTuru.teslim.tablo, 'id');
+    ekle('nakit_sayim', 'tur, deger_kurus DESC');
+    final sonuc = [
+      for (final satirlar in await toplu.commit())
+        (satirlar! as List).cast<Map<String, Object?>>(),
+    ];
+
+    Map<int, List<T>> grupla<T>(
+      List<Map<String, Object?>> satirlar,
+      T Function(Map<String, Object?>) cevir,
+    ) {
+      final gruplar = <int, List<T>>{};
+      for (final s in satirlar) {
+        (gruplar[s['vardiya_id'] as int] ??= []).add(cevir(s));
+      }
+      return gruplar;
+    }
+
+    final fisler = grupla(sonuc[1], Fis.satirdan);
+    final girisler = grupla(
+      sonuc[2],
+      (s) => NakitKaydi.satirdan(NakitTuru.giris, s),
+    );
+    final teslimler = grupla(
+      sonuc[3],
+      (s) => NakitKaydi.satirdan(NakitTuru.teslim, s),
+    );
+    final sayimlar = grupla(sonuc[4], NakitSayim.satirdan);
+    return [
+      for (final v in sonuc[0].map(Vardiya.satirdan))
+        VardiyaDetayi(
+          vardiya: v,
+          fisler: fisler[v.id] ?? const [],
+          nakitGirisleri: girisler[v.id] ?? const [],
+          teslimler: teslimler[v.id] ?? const [],
+          sayimlar: sayimlar[v.id] ?? const [],
+        ),
+    ];
+  }
+
+  // --- Ayarlar ---
+
+  Future<String?> ayarOku(String ad) async {
+    final satirlar = await db.query('ayar', where: 'ad = ?', whereArgs: [ad]);
+    return satirlar.isEmpty ? null : satirlar.first['deger'] as String;
+  }
+
+  Future<void> ayarYaz(String ad, String deger) => db.insert('ayar', {
+    'ad': ad,
+    'deger': deger,
+  }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+  // --- Yardımcılar ---
+
+  Future<void> _acikVardiyayiGuncelle(
+    int vardiyaId,
+    Map<String, Object?> degerler,
+  ) => db.transaction((t) async {
+    await _acikVardiya(t, vardiyaId);
+    await t.update(
+      'vardiya',
+      degerler,
+      where: 'id = ?',
+      whereArgs: [vardiyaId],
+    );
+  });
+
+  /// Kapalı vardiyaya yazılmasını engeller.
+  Future<Map<String, Object?>> _acikVardiya(
+    Transaction t,
+    int vardiyaId,
+  ) async {
+    final satirlar = await t.query(
+      'vardiya',
+      where: "id = ? AND durum = 'acik'",
+      whereArgs: [vardiyaId],
+    );
+    if (satirlar.isEmpty) {
+      throw const DefterHatasi('Bu vardiya kapalı. Önce yeniden açmalısın.');
+    }
+    return satirlar.first;
+  }
+
+  Future<void> _acikVardiyaOlmasin(Transaction t) async {
+    final acik = await t.query('vardiya', where: "durum = 'acik'", limit: 1);
+    if (acik.isNotEmpty) {
+      throw const DefterHatasi('Zaten açık bir vardiya var. Önce onu kapat.');
+    }
+  }
+
+  static String? _notTemizle(String? not) {
+    final temiz = not?.trim() ?? '';
+    return temiz.isEmpty ? null : temiz;
+  }
+}
