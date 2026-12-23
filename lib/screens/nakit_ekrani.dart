@@ -44,8 +44,7 @@ Future<int?> teslimEkle(BuildContext context, {TutarSonucu? onceki}) async {
   return oldu ? sonuc.kurus : null;
 }
 
-/// Teslim, elde olması gerekenden fazlaysa sorar. Nakit satışlar tek tek
-/// girilmiyorsa elde ne olduğu bilinmez, sorulmaz.
+/// Teslim, elde olması gerekenden fazlaysa sorar.
 Future<bool> _eldenFazlaysaSor(
   BuildContext context,
   int kurus, {
@@ -53,13 +52,22 @@ Future<bool> _eldenFazlaysaSor(
 }) async {
   final hesap = context.read<DefterProvider>().hesap!;
   final elde = hesap.beklenenNakitKurus + eskiKurus;
-  if (hesap.alinanNakit.adet == 0 || kurus <= elde) return true;
+  if (kurus <= elde) return true;
+  final satisVar = hesap.alinanNakit.adet > 0;
   return onayla(
     context,
     baslik: paraBicimle(kurus),
-    mesaj:
+    mesaj: switch ((satisVar, elde)) {
+      (true, >= 0) =>
         'Elinde olması gereken nakit ${paraBicimle(elde)}. Daha fazlasını mı '
-        'teslim ettin?',
+            'teslim ettin?',
+      (true, _) =>
+        'Girdiğin nakit satışlar bu teslime yetmiyor. Yine de kaydedilsin mi?',
+      (false, > 0) =>
+        'Hiç nakit satış girmedin, elinde ${paraBicimle(elde)} bozuk '
+            'görünüyor. Yine de kaydedilsin mi?',
+      (false, _) => 'Hiç nakit satış girmedin. Yine de kaydedilsin mi?',
+    },
     evet: 'Evet, kaydet',
     hayir: 'Düzelt',
   );
@@ -108,11 +116,22 @@ class NakitEkrani extends StatelessWidget {
                   border: Border.all(width: 3, color: renkler.outline),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: TutarSatiri(
-                  'Elinde olması gereken',
-                  hesap.beklenenNakitKurus,
-                  kalin: true,
-                ),
+                child: hesap.beklenenNakitKurus < 0
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 6),
+                        child: Text(
+                          eksikNakitYazisi,
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      )
+                    : TutarSatiri(
+                        'Elinde olması gereken',
+                        hesap.beklenenNakitKurus,
+                        kalin: true,
+                      ),
               ),
               Expanded(
                 child: TabBarView(

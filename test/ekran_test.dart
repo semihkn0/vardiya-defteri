@@ -190,7 +190,18 @@ void main() {
     await dokun(tester, find.text('Kasaya Teslim'));
     await yaz(tester, '2000');
     await dokun(tester, find.text('Teslimi Kaydet'));
+    // Nakit satış girilmeden bozuk paradan fazlası teslim edilirse sorar.
+    expect(
+      find.textContaining('Hiç nakit satış girmedin, elinde 500,00 TL'),
+      findsOneWidget,
+    );
+    await dokun(tester, find.text('Evet, kaydet'));
     expect(defter.hesap!.teslimKurus, 200000);
+    expect(find.text('Nakit satışlar eksik girilmiş'), findsOneWidget);
+    await dokun(tester, find.text('Nakit'));
+    expect(find.text('Nakit satışlar eksik girilmiş'), findsOneWidget);
+    expect(find.textContaining('-1.500'), findsNothing);
+    await dokun(tester, find.byType(BackButton));
 
     await dokun(tester, find.text('Vardiyayı Kapat'));
     while (tester
@@ -753,6 +764,8 @@ void main() {
     await teslim('100');
     await dokun(tester, find.text('Evet, kaydet'));
     expect(defter.hesap!.beklenenNakitKurus, -10000);
+    expect(find.text('Nakit satışlar eksik girilmiş'), findsOneWidget);
+    expect(find.textContaining('-100'), findsNothing);
 
     // Düzeltirken yalnızca büyütülürse sorulur.
     await dokun(tester, find.text('Nakit'));

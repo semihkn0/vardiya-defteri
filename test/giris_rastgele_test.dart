@@ -232,7 +232,7 @@ void main() {
                 bozuk +
                 nakitler.fold(0, (t, k) => t + k.kurus) -
                 teslimler.fold(0, (t, k) => t + k);
-            final fazla = nakitler.isNotEmpty && elde < 750_00;
+            final fazla = elde < 750_00;
             expect(
               find.text('Evet, kaydet').evaluate().isNotEmpty,
               fazla,

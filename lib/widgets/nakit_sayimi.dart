@@ -167,7 +167,12 @@ class _SayimKutusu extends StatelessWidget {
                 color: renkler.error,
               ),
             ),
-          if (hesap.alinanNakit.adet > 0) ...[
+          if (hesap.beklenenNakitKurus < 0)
+            const Text(
+              eksikNakitYazisi,
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            )
+          else if (hesap.alinanNakit.adet > 0) ...[
             TutarSatiri('Olması gereken', hesap.beklenenNakitKurus),
             if (fark != null)
               Text(

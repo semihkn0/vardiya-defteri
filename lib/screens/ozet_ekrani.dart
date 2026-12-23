@@ -11,6 +11,7 @@ import '../providers/defter_provider.dart';
 import '../providers/tema_provider.dart';
 import '../widgets/ana_sayfa_dugmesi.dart';
 import '../widgets/diyaloglar.dart';
+import '../widgets/ozet_satirlari.dart';
 import '../widgets/tema.dart';
 import 'ayarlar_ekrani.dart';
 import 'gecmis_ekrani.dart';
@@ -323,7 +324,9 @@ class _NakitKutusu extends StatelessWidget {
                 ],
               ),
               Text('Kasaya teslim: ${paraBicimle(hesap.teslimKurus)}'),
-              if (hesap.alinanNakit.adet > 0)
+              if (hesap.beklenenNakitKurus < 0)
+                const Text(eksikNakitYazisi)
+              else if (hesap.alinanNakit.adet > 0)
                 Text('Elinde olmalı: ${paraBicimle(hesap.beklenenNakitKurus)}'),
             ],
           ),

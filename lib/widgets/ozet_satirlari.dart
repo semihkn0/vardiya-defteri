@@ -59,6 +59,10 @@ class TutarSatiri extends StatelessWidget {
   }
 }
 
+/// Elde eksi nakit olamaz; teslimler girilen nakitten fazlaysa tutar yerine bu
+/// yazılır.
+const String eksikNakitYazisi = 'Nakit satışlar eksik girilmiş';
+
 class RenkNoktasi extends StatelessWidget {
   const RenkNoktasi(this.renk, {super.key, this.boyut = 28});
 
