@@ -230,7 +230,7 @@ void main() {
     expect(sor(202, son: 200, bitis: bitis), isTrue);
   });
 
-  test('iki dakika içindeki aynı fiş yakalanır', () {
+  test('30 saniye içindeki aynı fiş yakalanır', () {
     final fisler = _detay(
       fisler: {
         1: [50000],
@@ -242,9 +242,9 @@ void main() {
       tutarKurus: tutar,
       simdi: _baslangic.add(sonra),
     );
+    expect(tekrar(1, 50000, const Duration(seconds: 5)), isTrue);
     expect(tekrar(1, 50000, const Duration(seconds: 30)), isTrue);
-    expect(tekrar(1, 50000, const Duration(minutes: 2)), isTrue);
-    expect(tekrar(1, 50000, const Duration(minutes: 2, seconds: 1)), isFalse);
+    expect(tekrar(1, 50000, const Duration(seconds: 31)), isFalse);
     expect(tekrar(1, 50001, Duration.zero), isFalse);
     expect(tekrar(2, 50000, Duration.zero), isFalse);
   });

@@ -172,7 +172,7 @@ void main() {
           (k) =>
               k.hedef == hedef &&
               k.kurus == kurus &&
-              saat.difference(k.saat) <= const Duration(minutes: 2),
+              saat.difference(k.saat) <= const Duration(seconds: 30),
         );
         final tuhaf = kurus < 50_00 || kurus >= 10000_00;
         // Ara sıra aynı düğmeye peş peşe iki kez basılır.

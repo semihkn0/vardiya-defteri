@@ -207,6 +207,7 @@ class DefterProvider extends ChangeNotifier {
     _acik?.teslimler ?? const [],
     tutarKurus: tutarKurus,
     simdi: simdi(),
+    sure: teslimTekrarSuresi,
   );
 
   Future<void> nakitEkle(NakitTuru tur, int tutarKurus, {String? not}) => _yaz(

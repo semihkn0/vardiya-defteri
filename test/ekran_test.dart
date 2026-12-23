@@ -125,8 +125,8 @@ void main() {
     expect(metin(tester, 'kartToplami'), '1 fiş · 1.250,50 TL');
     expect(metin(tester, 'sonKayit'), '✓ Akbank · 1.250,50 TL');
 
-    // Aynı tutar bir dakika sonra: uyarır, "Hayır" eklemez, "Evet" ekler.
-    saat = saat.add(const Duration(minutes: 1));
+    // Aynı tutar 20 saniye sonra: uyarır, "Hayır" eklemez, "Evet" ekler.
+    saat = saat.add(const Duration(seconds: 20));
     final uyari = find.textContaining('Bunu az önce girdin');
     await yaz(tester, '1250,5');
     await dokun(tester, find.text('Akbank'));
@@ -143,8 +143,8 @@ void main() {
     expect(find.text('Geri Al'), findsNothing);
     expect(metin(tester, 'sonKayit'), '1.250,50 TL geri alındı');
 
-    // Üç dakika sonra uyarı çıkmaz.
-    saat = saat.add(const Duration(minutes: 3));
+    // 30 saniye geçince uyarı çıkmaz.
+    saat = saat.add(const Duration(seconds: 40));
     await dokun(tester, find.text('Akbank'));
     expect(uyari, findsNothing);
     expect(metin(tester, 'kartToplami'), '2 fiş · 2.501,00 TL');
@@ -767,10 +767,11 @@ void main() {
     expect(find.text('Nakit satışlar eksik girilmiş'), findsOneWidget);
     expect(find.textContaining('-100'), findsNothing);
 
-    // Düzeltirken yalnızca büyütülürse sorulur.
+    // Düzeltirken yalnızca büyütülürse sorulur. En yeni kayıt üstte.
     await dokun(tester, find.text('Nakit'));
     await dokun(tester, find.text('Kasaya Teslim'));
-    await dokun(tester, find.text('2.500,00 TL'));
+    await dokun(tester, find.byTooltip('Düzenle').at(1));
+    expect(metin(tester, 'giris'), '2.500 TL');
     await yaz(tester, '2400');
     await dokun(tester, find.text('Kaydet'));
     expect(defter.hesap!.beklenenNakitKurus, 0);

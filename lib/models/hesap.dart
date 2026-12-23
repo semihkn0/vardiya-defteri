@@ -182,12 +182,16 @@ bool uzunVardiyaMi(
                 ? uzunVardiyaAraligi
                 : yenidenAcilanAraligi));
 
-const Duration tekrarSuresi = Duration(minutes: 2);
+/// Peş peşe iki müşteri aynı tutarı verebilir; süre bu yüzden kısadır.
+const Duration tekrarSuresi = Duration(seconds: 30);
 
-bool _azOnceMi(DateTime saat, DateTime simdi) =>
-    simdi.difference(saat).abs() <= tekrarSuresi;
+/// Teslim seyrek yapılır, aynısı kısa arayla beklenmez.
+const Duration teslimTekrarSuresi = Duration(minutes: 2);
 
-/// Aynı karta son iki dakika içinde aynı tutar girilmiş mi?
+bool _azOnceMi(DateTime saat, DateTime simdi, Duration sure) =>
+    simdi.difference(saat).abs() <= sure;
+
+/// Aynı karta az önce aynı tutar girilmiş mi?
 bool tekrarFisMi(
   Iterable<Fis> fisler, {
   required int kartId,
@@ -197,16 +201,18 @@ bool tekrarFisMi(
   (f) =>
       f.kartId == kartId &&
       f.tutarKurus == tutarKurus &&
-      _azOnceMi(f.saat, simdi),
+      _azOnceMi(f.saat, simdi, tekrarSuresi),
 );
 
-/// Son iki dakika içinde aynı nakit tutarı girilmiş mi?
+/// Son [sure] içinde aynı nakit tutarı girilmiş mi?
 bool tekrarNakitMi(
   Iterable<NakitKaydi> kayitlar, {
   required int tutarKurus,
   required DateTime simdi,
-}) =>
-    kayitlar.any((n) => n.tutarKurus == tutarKurus && _azOnceMi(n.saat, simdi));
+  Duration sure = tekrarSuresi,
+}) => kayitlar.any(
+  (n) => n.tutarKurus == tutarKurus && _azOnceMi(n.saat, simdi, sure),
+);
 
 /// Bir sıfır eksik ya da fazla yazılmış olabilecek tutar: 50 TL'nin altı ya da
 /// 10.000 TL ve üstü. Yalnızca sorulur, engellenmez.

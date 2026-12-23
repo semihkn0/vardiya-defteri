@@ -53,14 +53,25 @@ class KayitKutucugu extends StatelessWidget {
     subtitle: Text([?kart?.ad, saat, ?not].join(' · ')),
     trailing: onSil == null
         ? null
-        : IconButton(
-            tooltip: 'Sil',
-            iconSize: 30,
-            onPressed: onSil,
-            icon: Icon(
-              Icons.delete_outline,
-              color: Theme.of(context).colorScheme.error,
-            ),
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Düzenle',
+                iconSize: 30,
+                onPressed: onDuzenle,
+                icon: const Icon(Icons.edit_outlined),
+              ),
+              IconButton(
+                tooltip: 'Sil',
+                iconSize: 30,
+                onPressed: onSil,
+                icon: Icon(
+                  Icons.delete_outline,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+              ),
+            ],
           ),
   );
 }
