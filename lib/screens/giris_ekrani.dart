@@ -210,9 +210,12 @@ class _GirisEkraniState extends State<GirisEkrani> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _ToplamSatiri(
-                    yazi:
+                    kart:
                         '${hesap.fisAdedi} fiş · '
                         '${paraBicimle(hesap.kartToplamKurus)}',
+                    nakit:
+                        '${hesap.alinanNakit.adet} satış · '
+                        '${paraBicimle(hesap.alinanNakit.kurus)}',
                     onTap: _ozet,
                   ),
                   const SizedBox(height: 4),
@@ -337,11 +340,16 @@ class _GirisEkraniState extends State<GirisEkrani> {
   }
 }
 
-/// Kart toplamını hep gösteren ince satır; dokununca Özet açılır.
+/// Kart ve nakit toplamını hep gösteren ince satır; dokununca Özet açılır.
 class _ToplamSatiri extends StatelessWidget {
-  const _ToplamSatiri({required this.yazi, required this.onTap});
+  const _ToplamSatiri({
+    required this.kart,
+    required this.nakit,
+    required this.onTap,
+  });
 
-  final String yazi;
+  final String kart;
+  final String nakit;
   final VoidCallback onTap;
 
   @override
@@ -351,20 +359,26 @@ class _ToplamSatiri extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                yazi,
-                key: const Key('kartToplami'),
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
+          for (final (anahtar, yazi) in [
+            ('kartToplami', kart),
+            ('nakitSatisi', nakit),
+          ]) ...[
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  yazi,
+                  key: Key(anahtar),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ),
-          ),
+            const SizedBox(width: 12),
+          ],
           const Icon(Icons.chevron_right, size: 28),
         ],
       ),

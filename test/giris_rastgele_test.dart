@@ -271,6 +271,11 @@ void main() {
           '${girdi.fisler.length} fiş · ${tlYaz(beklenen.kartToplam)}',
           reason: neden,
         );
+        expect(
+          metin(tester, 'nakitSatisi'),
+          '${girdi.nakitler.length} satış · ${tlYaz(beklenen.nakitSatis)}',
+          reason: neden,
+        );
         if (son != null && kayitlar.contains(son)) {
           expect(
             metin(tester, 'sonKayit'),
