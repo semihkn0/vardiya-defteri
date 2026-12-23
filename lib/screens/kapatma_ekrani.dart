@@ -103,6 +103,19 @@ class _KapatmaEkraniState extends State<KapatmaEkrani> {
       if (!devam || !mounted) return false;
       return dene(context, () => defter.sayimYontemiKaydet(SayimYontemi.adet));
     }
+    if (_adim == 1 && defter.acik!.vardiya.sayimBekliyor) {
+      final dogru = await onayla(
+        context,
+        baslik: 'Nakiti yeniden onayla',
+        mesaj:
+            'Sayımdan sonra nakit kayıtları değişti. Elinde şu an '
+            '${paraBicimle(defter.hesap!.kayitliSayimKurus!)} mi var?',
+        evet: 'Evet, bu kadar',
+        hayir: 'Sayacağım',
+      );
+      if (!dogru || !mounted) return false;
+      return dene(context, defter.sayimOnayla);
+    }
     if (_adim == 2) {
       return dene(
         context,

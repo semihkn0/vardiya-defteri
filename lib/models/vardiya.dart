@@ -12,6 +12,7 @@ class Vardiya {
     this.pompaSatisKurus,
     this.sayimYontemi,
     this.sayilanToplamKurus,
+    this.sayimBekliyor = false,
     this.not,
     this.durum = VardiyaDurumu.acik,
   });
@@ -30,6 +31,10 @@ class Vardiya {
   /// null: nakit henüz sayılmadı.
   final SayimYontemi? sayimYontemi;
   final int? sayilanToplamKurus;
+
+  /// Sayımdan sonra nakit satış, teslim ya da başlangıç bozuk parası değişti;
+  /// sayım yeniden onaylanmadan hesaba katılmaz.
+  final bool sayimBekliyor;
   final String? not;
   final VardiyaDurumu durum;
 
@@ -47,6 +52,7 @@ class Vardiya {
         ? null
         : SayimYontemi.values.byName(s['sayim_yontemi'] as String),
     sayilanToplamKurus: s['sayilan_toplam_kurus'] as int?,
+    sayimBekliyor: s['sayim_bekliyor'] == 1,
     not: s['not_metni'] as String?,
     durum: VardiyaDurumu.values.byName(s['durum'] as String),
   );

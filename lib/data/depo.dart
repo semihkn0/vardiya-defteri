@@ -84,7 +84,17 @@ class Depo {
   });
 
   Future<void> baslangicBozukKaydet(int vardiyaId, int kurus) =>
-      _acikVardiyayiGuncelle(vardiyaId, {'baslangic_bozuk_kurus': kurus});
+      db.transaction((t) async {
+        final eski = await _acikVardiya(t, vardiyaId);
+        if (eski['baslangic_bozuk_kurus'] == kurus) return;
+        await t.update(
+          'vardiya',
+          {'baslangic_bozuk_kurus': kurus},
+          where: 'id = ?',
+          whereArgs: [vardiyaId],
+        );
+        await _sayimiBeklet(t, vardiyaId);
+      });
 
   Future<void> pompaSatisiKaydet(int vardiyaId, int? kurus) =>
       _acikVardiyayiGuncelle(vardiyaId, {'pompa_satis_kurus': kurus});
@@ -98,6 +108,12 @@ class Depo {
         final satir = await _acikVardiya(t, vardiyaId);
         if (satir['sayim_yontemi'] == null) {
           throw const DefterHatasi('Vardiyayı kapatmadan önce nakiti say.');
+        }
+        if (satir['sayim_bekliyor'] == 1) {
+          throw const DefterHatasi(
+            'Sayımdan sonra nakit değişti. Vardiyayı kapatmadan önce nakiti '
+            'yeniden onayla.',
+          );
         }
         await t.update(
           'vardiya',
@@ -187,6 +203,7 @@ class Depo {
       'saat': saat.millisecondsSinceEpoch,
       'not_metni': _notTemizle(not),
     });
+    await _sayimiBeklet(t, vardiyaId);
   });
 
   Future<void> nakitGuncelle(
@@ -201,11 +218,13 @@ class Depo {
       where: 'id = ?',
       whereArgs: [kayit.id],
     );
+    await _sayimiBeklet(t, kayit.vardiyaId);
   });
 
   Future<void> nakitSil(NakitKaydi kayit) => db.transaction((t) async {
     await _acikVardiya(t, kayit.vardiyaId);
     await t.delete(kayit.tur.tablo, where: 'id = ?', whereArgs: [kayit.id]);
+    await _sayimiBeklet(t, kayit.vardiyaId);
   });
 
   Future<void> sayimYontemiKaydet(int vardiyaId, SayimYontemi yontem) =>
@@ -233,7 +252,12 @@ class Depo {
       _acikVardiyayiGuncelle(vardiyaId, {
         'sayim_yontemi': SayimYontemi.toplam.name,
         'sayilan_toplam_kurus': kurus,
+        'sayim_bekliyor': 0,
       });
+
+  /// Nakit değiştikten sonra girilmiş sayımın hâlâ doğru olduğu onaylandı.
+  Future<void> sayimOnayla(int vardiyaId) =>
+      _acikVardiyayiGuncelle(vardiyaId, {'sayim_bekliyor': 0});
 
   // --- Okuma ---
 
@@ -343,6 +367,15 @@ class Depo {
       whereArgs: [vardiyaId],
     );
   });
+
+  /// Nakit değişince eski sayımı yeniden onaya düşürür. Girilmiş adetler ve
+  /// toplam silinmez; adet düzeltmek ya da yöntem değiştirmek onay sayılmaz.
+  Future<void> _sayimiBeklet(Transaction t, int vardiyaId) => t.update(
+    'vardiya',
+    {'sayim_bekliyor': 1},
+    where: 'id = ? AND sayim_yontemi IS NOT NULL',
+    whereArgs: [vardiyaId],
+  );
 
   /// Kapalı vardiyaya yazılmasını engeller.
   Future<Map<String, Object?>> _acikVardiya(

@@ -125,7 +125,7 @@ class NakitSayimi extends StatelessWidget {
     );
     return Column(
       children: [
-        _SayimKutusu(hesap),
+        _SayimKutusu(hesap, bekliyor: v.sayimBekliyor),
         const SizedBox(height: 8),
         Expanded(child: liste),
       ],
@@ -135,14 +135,17 @@ class NakitSayimi extends StatelessWidget {
 
 /// Sayım sırasında hep görünen toplam ve girilen nakitle karşılaştırması.
 class _SayimKutusu extends StatelessWidget {
-  const _SayimKutusu(this.hesap);
+  const _SayimKutusu(this.hesap, {required this.bekliyor});
 
   final VardiyaHesabi hesap;
+
+  /// Sayımdan sonra nakit değişti, yeniden onay gerekiyor.
+  final bool bekliyor;
 
   @override
   Widget build(BuildContext context) {
     final renkler = Theme.of(context).colorScheme;
-    final sayilan = hesap.sayilanNakitKurus;
+    final sayilan = hesap.kayitliSayimKurus;
     final fark = sayilan == null ? null : sayilan - hesap.beklenenNakitKurus;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12),
@@ -155,6 +158,15 @@ class _SayimKutusu extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           TutarSatiri('Sayılan nakit', sayilan, kalin: true),
+          if (bekliyor)
+            Text(
+              'Sayımdan sonra nakit değişti, kontrol et.',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: renkler.error,
+              ),
+            ),
           if (hesap.alinanNakit.adet > 0) ...[
             TutarSatiri('Olması gereken', hesap.beklenenNakitKurus),
             if (fark != null)

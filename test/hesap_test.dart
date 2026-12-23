@@ -329,6 +329,11 @@ void main() {
       expect({for (final k in kartlar) k.renk}, hasLength(8));
     });
 
+    test('listedeki her bankanın kendi rengi var', () {
+      expect(hepsi.where((k) => k.renk == null), isEmpty);
+      expect({for (final k in hepsi) k.renk}, hasLength(hepsi.length));
+    });
+
     test('ona kadar seçimde renkler çakışmaz', () {
       final kartlar = kartlariHazirla(hepsi.take(10));
       expect({for (final k in kartlar) k.renk}, hasLength(10));

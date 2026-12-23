@@ -7,6 +7,7 @@ import 'package:vardiya_defteri/data/depo.dart';
 import 'package:vardiya_defteri/data/kurtarma.dart';
 import 'package:vardiya_defteri/data/veritabani.dart';
 import 'package:vardiya_defteri/models/hesap.dart';
+import 'package:vardiya_defteri/models/hazir_kartlar.dart';
 import 'package:vardiya_defteri/models/kart.dart';
 import 'package:vardiya_defteri/models/nakit.dart';
 import 'package:vardiya_defteri/models/vardiya.dart';
@@ -207,6 +208,128 @@ void main() {
     },
   );
 
+  group('sayımdan sonra nakit değişirse', () {
+    const ikiYuz = ParaBirimi(ParaTuru.banknot, 20000);
+    late int id;
+
+    Future<VardiyaDetayi> oku() async => (await depo.detay(id))!;
+
+    /// 5.000 TL satış ve 1.000 TL teslim; 20 × 200 TL sayılmış vardiya.
+    setUp(() async {
+      id = await baslat();
+      for (final (tur, kurus) in [
+        (NakitTuru.giris, 500000),
+        (NakitTuru.teslim, 100000),
+      ]) {
+        await depo.nakitEkle(
+          tur,
+          vardiyaId: id,
+          tutarKurus: kurus,
+          saat: aksam,
+        );
+      }
+      await depo.sayimAdediKaydet(id, ikiYuz, 20);
+      await depo.pompaSatisiKaydet(id, 500000);
+    });
+
+    Future<void> onayIster() async {
+      final detay = await oku();
+      expect(detay.vardiya.sayimBekliyor, isTrue);
+      expect(detay.adet(ikiYuz), 20, reason: 'adetler silinmez');
+      final h = vardiyaHesapla(detay);
+      expect(h.durum, SonucDurumu.nakitSayilmadi);
+      expect(h.farkKurus, isNull);
+      await expectLater(
+        depo.vardiyaKapat(id, aksam),
+        throwsA(
+          isA<DefterHatasi>().having(
+            (e) => e.mesaj,
+            'mesaj',
+            contains('yeniden onayla'),
+          ),
+        ),
+      );
+      expect((await oku()).vardiya.acik, isTrue);
+    }
+
+    for (final tur in NakitTuru.values) {
+      NakitKaydi kayit(VardiyaDetayi d) =>
+          (tur == NakitTuru.giris ? d.nakitGirisleri : d.teslimler).single;
+
+      test('${tur.name} eklenince onay ister', () async {
+        await depo.nakitEkle(
+          tur,
+          vardiyaId: id,
+          tutarKurus: 200000,
+          saat: aksam,
+        );
+        await onayIster();
+      });
+
+      test('${tur.name} düzenlenince onay ister', () async {
+        await depo.nakitGuncelle(kayit(await oku()), tutarKurus: 300000);
+        await onayIster();
+      });
+
+      test('${tur.name} silinince onay ister', () async {
+        await depo.nakitSil(kayit(await oku()));
+        await onayIster();
+      });
+    }
+
+    test('başlangıç bozuk parası değişince onay ister', () async {
+      await depo.baslangicBozukKaydet(id, 0);
+      expect((await oku()).vardiya.sayimBekliyor, isFalse);
+      await depo.baslangicBozukKaydet(id, 50000);
+      await onayIster();
+    });
+
+    test('kapatılıp yeniden açılan vardiyada da onay ister', () async {
+      await depo.vardiyaKapat(id, aksam);
+      await depo.vardiyaYenidenAc(id);
+      expect((await oku()).vardiya.sayimBekliyor, isFalse);
+      await depo.nakitEkle(
+        NakitTuru.teslim,
+        vardiyaId: id,
+        tutarKurus: 200000,
+        saat: aksam,
+      );
+      await onayIster();
+      await depo.sayimToplamiKaydet(id, 200000);
+      await depo.vardiyaKapat(id, aksam);
+      expect(vardiyaHesapla(await oku()).durum, SonucDurumu.tam);
+    });
+
+    test('adet düzeltmek onay sayılmaz, onaylanınca kapanır', () async {
+      await depo.nakitEkle(
+        NakitTuru.teslim,
+        vardiyaId: id,
+        tutarKurus: 200000,
+        saat: aksam,
+      );
+      await onayIster();
+      await depo.sayimAdediKaydet(id, ikiYuz, 10);
+      await depo.sayimYontemiKaydet(id, SayimYontemi.adet);
+      expect((await oku()).vardiya.sayimBekliyor, isTrue);
+      await depo.sayimOnayla(id);
+      await depo.vardiyaKapat(id, aksam);
+      expect(vardiyaHesapla(await oku()).durum, SonucDurumu.tam);
+    });
+
+    test('kart fişi, not ve pompa satışı sayımı etkilemez', () async {
+      await depo.fisEkle(
+        vardiyaId: id,
+        kartId: 1,
+        tutarKurus: 100,
+        saat: aksam,
+      );
+      await depo.pompaSatisiKaydet(id, 500100);
+      await depo.vardiyaNotuKaydet(id, 'not');
+      expect((await oku()).vardiya.sayimBekliyor, isFalse);
+      await depo.vardiyaKapat(id, aksam);
+    });
+  });
+
   group('dosyadaki veritabanı', () {
     late Directory klasor;
     late String yol;
@@ -331,6 +454,96 @@ void main() {
       await d.ayarYaz('tema', 'dark');
       expect(await d.ayarOku('tema'), 'dark');
       await d.db.close();
+    });
+
+    test('eski sürümde yanlış renk alan bankalar düzelir', () async {
+      const mavi = 0xFF1565C0, elleSecilen = 0xFFE30613;
+      var db = await ac(semaAdimlari.sublist(0, 3));
+      for (final kart in const [
+        Kart(ad: 'ING', renk: mavi),
+        Kart(ad: 'TEB', renk: elleSecilen),
+        Kart(ad: 'Pompa 3', renk: mavi),
+      ]) {
+        await db.insert('kart', kart.satira());
+      }
+      await db.close();
+      db = await ac();
+      expect(
+        [for (final s in await db.query('kart', orderBy: 'id')) s['renk']],
+        [0xFFCF4A00, elleSecilen, mavi],
+      );
+      // Güncellemedeki renkler listedekilerle aynı olmalı.
+      final gruplar = [
+        ...hazirKartGruplari['Diğer bankalar']!,
+        ...hazirKartGruplari['Katılım bankaları']!,
+      ];
+      for (final h in gruplar) {
+        final renk = '0x${h.renk!.toRadixString(16).toUpperCase()}';
+        expect(
+          semaAdimlari[3].where(
+            (k) => k.contains("'${h.ad}'") && k.contains('renk = $renk'),
+          ),
+          hasLength(1),
+          reason: h.ad,
+        );
+      }
+      await db.close();
+    });
+
+    test('sürüm 4 kayıtları korunur, açık vardiyanın sayımı sorulur', () async {
+      var db = await ac(semaAdimlari.sublist(0, 4));
+      await db.insert('kart', const Kart(ad: 'Paro', renk: 1).satira());
+      Map<String, Object?> satir(int id, String durum) => {
+        'id': id,
+        'baslangic': id,
+        'bitis': id == 1 ? 9 : null,
+        'baslangic_bozuk_kurus': 700,
+        'pompa_satis_kurus': 5000,
+        'sayim_yontemi': 'adet',
+        'sayilan_toplam_kurus': 800,
+        'not_metni': 'not $id',
+        'durum': durum,
+      };
+      final eski = {1: satir(1, 'kapali'), 2: satir(2, 'acik')};
+      for (final v in eski.values) {
+        final id = v['id'];
+        await db.insert('vardiya', v);
+        await db.insert('fis', {
+          'vardiya_id': id,
+          'kart_id': 1,
+          'tutar_kurus': 300,
+          'saat': 5,
+        });
+        for (final tablo in ['nakit_giris', 'nakit_teslim']) {
+          await db.insert(tablo, {
+            'vardiya_id': id,
+            'tutar_kurus': 400,
+            'saat': 6,
+          });
+        }
+        await db.insert('nakit_sayim', {
+          'vardiya_id': id,
+          'tur': 'banknot',
+          'deger_kurus': 500,
+          'adet': 3,
+        });
+      }
+      const tablolar = ['kart', 'fis', 'nakit_giris', 'nakit_teslim'];
+      Future<List<Object?>> oku() async => [
+        for (final t in [...tablolar, 'nakit_sayim']) await db.query(t),
+      ];
+      final once = await oku();
+      await db.close();
+
+      db = await ac();
+      expect(await oku(), once);
+      for (final v in await db.query('vardiya')) {
+        final acik = v['durum'] == 'acik';
+        expect(v, {...eski[v['id']]!, 'sayim_bekliyor': acik ? 1 : 0});
+      }
+      final kapali = (await Depo(db).detay(1))!;
+      expect(vardiyaHesapla(kapali).sayilanNakitKurus, 1500);
+      await db.close();
     });
 
     test('sürüm yükseltme veriyi korur, düşürme reddedilir', () async {

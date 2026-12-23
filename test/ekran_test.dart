@@ -666,4 +666,67 @@ void main() {
     );
     expect(find.textContaining('1/4'), findsOneWidget);
   });
+
+  testWidgets('sayımdan sonra teslim girilince nakit yeniden onaylanır', (
+    tester,
+  ) async {
+    await ac(tester);
+    await tester.runAsync(() async {
+      await defter.vardiyaBaslat(0);
+      await defter.nakitEkle(NakitTuru.giris, 500000);
+    });
+    await tester.pumpAndSettle();
+
+    // Nakit 5.000 TL onaylanır, vardiya kapatılmadan geri çıkılır.
+    await dokun(tester, find.text('Vardiyayı Kapat'));
+    await dokun(tester, find.text('İleri'));
+    expect(metin(tester, 'nakitSorusu'), '5.000,00 TL');
+    await dokun(tester, find.text('Evet, tutuyor'));
+    expect(find.textContaining('3/4'), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      await dokun(tester, find.byType(BackButton));
+    }
+
+    await dokun(tester, find.text('Nakit'));
+    await dokun(tester, find.text('Kasaya Teslim'));
+    await dokun(tester, find.text('Teslim Ekle'));
+    await yaz(tester, '2000');
+    await dokun(tester, find.text('Teslimi Kaydet'));
+    await dokun(tester, find.text('Ana Sayfa'));
+
+    // Hiçbir şey değiştirmeden ilerlenir.
+    await dokun(tester, find.text('Vardiyayı Kapat'));
+    await dokun(tester, find.text('İleri'));
+    final soru = find.byKey(const Key('nakitSorusu'));
+    final yenidenSoruldu = soru.evaluate().isNotEmpty;
+    final tutar = yenidenSoruldu ? metin(tester, 'nakitSorusu') : null;
+    await dokun(tester, find.byType(FilledButton).last);
+    await yaz(tester, '5000');
+    await dokun(tester, find.text('İleri'));
+    expect(find.text('2.000,00 TL FAZLA'), findsNothing);
+    expect(find.text('TAM'), findsOneWidget);
+    expect(yenidenSoruldu, isTrue);
+    expect(tutar, '3.000,00 TL');
+  });
+
+  testWidgets('adetle sayılmış nakit onaylanmadan ilerlenmez', (tester) async {
+    await ac(tester);
+    await tester.runAsync(() async {
+      await defter.vardiyaBaslat(0);
+      await defter.sayimAdediKaydet(paraBirimleri.first, 25);
+      await defter.nakitEkle(NakitTuru.teslim, 200000);
+    });
+    await tester.pumpAndSettle();
+    await dokun(tester, find.text('Vardiyayı Kapat'));
+    await dokun(tester, find.text('İleri'));
+    expect(find.textContaining('Sayımdan sonra nakit değişti'), findsOneWidget);
+    await dokun(tester, find.text('İleri'));
+    await dokun(tester, find.text('Sayacağım'));
+    expect(find.textContaining('2/4'), findsOneWidget);
+    expect(defter.acik!.adet(paraBirimleri.first), 25);
+    await dokun(tester, find.text('İleri'));
+    await dokun(tester, find.text('Evet, bu kadar'));
+    expect(find.textContaining('3/4'), findsOneWidget);
+    expect(defter.acik!.vardiya.sayimBekliyor, isFalse);
+  });
 }

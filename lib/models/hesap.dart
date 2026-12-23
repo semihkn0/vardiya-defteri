@@ -67,6 +67,7 @@ class VardiyaHesabi {
     required this.beklenenNakitKurus,
     required this.teslimKurus,
     required this.baslangicBozukKurus,
+    required this.kayitliSayimKurus,
     required this.sayilanNakitKurus,
     required this.netNakitKurus,
     required this.tahsilatKurus,
@@ -89,7 +90,11 @@ class VardiyaHesabi {
   final int teslimKurus;
   final int baslangicBozukKurus;
 
-  /// Nakit sayılmadıysa bu üçü null olur; 0 TL varsayılmaz.
+  /// Girilmiş sayım; yeniden onay beklese de durur. Yalnızca göstermek içindir.
+  final int? kayitliSayimKurus;
+
+  /// Nakit sayılmadıysa ya da sayım yeniden onay bekliyorsa bu üçü null olur;
+  /// 0 TL varsayılmaz.
   final int? sayilanNakitKurus;
   final int? netNakitKurus;
   final int? tahsilatKurus;
@@ -111,11 +116,12 @@ VardiyaHesabi vardiyaHesapla(VardiyaDetayi detay) {
     KartToplami.bos,
     (t, n) => t.ekle(n.tutarKurus),
   );
-  final sayilan = switch (v.sayimYontemi) {
+  final kayitliSayim = switch (v.sayimYontemi) {
     null => null,
     SayimYontemi.adet => sayimToplami(detay.sayimlar),
     SayimYontemi.toplam => v.sayilanToplamKurus ?? 0,
   };
+  final sayilan = v.sayimBekliyor ? null : kayitliSayim;
   final net = sayilan == null
       ? null
       : netNakit(
@@ -142,6 +148,7 @@ VardiyaHesabi vardiyaHesapla(VardiyaDetayi detay) {
     ),
     teslimKurus: teslim,
     baslangicBozukKurus: v.baslangicBozukKurus,
+    kayitliSayimKurus: kayitliSayim,
     sayilanNakitKurus: sayilan,
     netNakitKurus: net,
     tahsilatKurus: tahsilat,

@@ -3,6 +3,11 @@ import 'package:sqflite/sqflite.dart';
 
 const String veritabaniDosyasi = 'vardiya_defteri.db';
 
+/// Sürüm 4'ten önce bankalara sırayla dağıtılan renkler. Değiştirme.
+const String _eskiOtomatikRenkler =
+    '0xFF1565C0, 0xFF6A1B9A, 0xFF00838F, 0xFFC2185B, 0xFF5D4037, '
+    '0xFF546E7A, 0xFF1A237E, 0xFF212121, 0xFF7E57C2, 0xFF0277BD';
+
 /// Şema adımları. Sıra numarası = şema sürümü: ilk eleman sürüm 1'i kurar.
 ///
 /// Şemayı değiştirmek için listenin SONUNA yeni bir adım ekle. Yayınlanmış bir
@@ -86,6 +91,42 @@ const List<List<String>> semaAdimlari = [
       not_metni    TEXT
     )''',
     'CREATE INDEX giris_vardiya ON nakit_giris(vardiya_id)',
+  ],
+  // Sürüm 4: ilk sürümde rastgele renk alan bankalar kendi rengine geçer. Elle
+  // seçilmiş banka renklerine dokunulmaz.
+  [
+    "UPDATE kart SET renk = 0xFF006BB1 WHERE ad = 'DenizBank' "
+        'AND renk IN ($_eskiOtomatikRenkler)',
+    "UPDATE kart SET renk = 0xFF0A5FD0 WHERE ad = 'Fibabanka' "
+        'AND renk IN ($_eskiOtomatikRenkler)',
+    "UPDATE kart SET renk = 0xFFCF4A00 WHERE ad = 'ING' "
+        'AND renk IN ($_eskiOtomatikRenkler)',
+    "UPDATE kart SET renk = 0xFF870052 WHERE ad = 'QNB' "
+        'AND renk IN ($_eskiOtomatikRenkler)',
+    "UPDATE kart SET renk = 0xFF007A3D WHERE ad = 'Şekerbank' "
+        'AND renk IN ($_eskiOtomatikRenkler)',
+    "UPDATE kart SET renk = 0xFF077D54 WHERE ad = 'TEB' "
+        'AND renk IN ($_eskiOtomatikRenkler)',
+    "UPDATE kart SET renk = 0xFFB85C00 WHERE ad = 'Albaraka Türk' "
+        'AND renk IN ($_eskiOtomatikRenkler)',
+    "UPDATE kart SET renk = 0xFF0B6B50 WHERE ad = 'Kuveyt Türk' "
+        'AND renk IN ($_eskiOtomatikRenkler)',
+    "UPDATE kart SET renk = 0xFF007F76 WHERE ad = 'Türkiye Finans' "
+        'AND renk IN ($_eskiOtomatikRenkler)',
+    "UPDATE kart SET renk = 0xFF25477B WHERE ad = 'Vakıf Katılım' "
+        'AND renk IN ($_eskiOtomatikRenkler)',
+    "UPDATE kart SET renk = 0xFFD32030 WHERE ad = 'Ziraat Katılım' "
+        'AND renk IN ($_eskiOtomatikRenkler)',
+  ],
+  // Sürüm 5: sayımdan sonra nakit değiştiyse sayım yeniden onaylanır. Eski
+  // sürüm bunu izlemediği için açık vardiyadaki sayım da bir kez sorulur.
+  [
+    '''
+    ALTER TABLE vardiya ADD COLUMN sayim_bekliyor INTEGER NOT NULL DEFAULT 0
+      CHECK (sayim_bekliyor IN (0,1))''',
+    '''
+    UPDATE vardiya SET sayim_bekliyor = 1
+      WHERE durum = 'acik' AND sayim_yontemi IS NOT NULL''',
   ],
 ];
 

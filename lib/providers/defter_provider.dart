@@ -226,4 +226,6 @@ class DefterProvider extends ChangeNotifier {
 
   Future<void> sayimToplamiKaydet(int kurus) =>
       _yaz(() => depo.sayimToplamiKaydet(_vardiyaId, kurus));
+
+  Future<void> sayimOnayla() => _yaz(() => depo.sayimOnayla(_vardiyaId));
 }

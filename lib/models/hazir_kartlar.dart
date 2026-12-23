@@ -23,9 +23,20 @@ const int _isBankasi = 0xFF1677C4;
 const int _vakifbank = 0xFFA06A00;
 const int _yapiKredi = 0xFF0B2A63;
 const int _ziraat = 0xFFB5121B;
+const int _denizbank = 0xFF006BB1;
+const int _fibabanka = 0xFF0A5FD0;
+const int _ing = 0xFFCF4A00;
+const int _qnb = 0xFF870052;
+const int _sekerbank = 0xFF007A3D;
+const int _teb = 0xFF077D54;
+const int _albaraka = 0xFFB85C00;
+const int _kuveytTurk = 0xFF0B6B50;
+const int _turkiyeFinans = 0xFF007F76;
+const int _vakifKatilim = 0xFF25477B;
+const int _ziraatKatilim = 0xFFD32030;
 
-/// Bankaların logo renklerine yakın tonlar. Birbirine çok benzeyenler (iki
-/// kırmızı, üç mavi) ayırt edilsin diye biraz açılıp koyulaştırıldı.
+/// Bankaların logo renklerine yakın tonlar. Benzeyenler ayırt edilsin,
+/// üstündeki beyaz yazı okunsun diye bazıları açılıp koyulaştırıldı.
 const Map<int, String> bankaRenkleri = {
   _akbank: 'Akbank kırmızısı',
   _garanti: 'Garanti yeşili',
@@ -34,6 +45,17 @@ const Map<int, String> bankaRenkleri = {
   _vakifbank: 'VakıfBank koyu sarısı',
   _yapiKredi: 'Yapı Kredi laciverti',
   _ziraat: 'Ziraat kırmızısı',
+  _denizbank: 'DenizBank mavisi',
+  _fibabanka: 'Fibabanka mavisi',
+  _ing: 'ING turuncusu',
+  _qnb: 'QNB moru',
+  _sekerbank: 'Şekerbank yeşili',
+  _teb: 'TEB yeşili',
+  _albaraka: 'Albaraka turuncusu',
+  _kuveytTurk: 'Kuveyt Türk yeşili',
+  _turkiyeFinans: 'Türkiye Finans turkuazı',
+  _vakifKatilim: 'Vakıf Katılım laciverti',
+  _ziraatKatilim: 'Ziraat Katılım kırmızısı',
 };
 
 const int _turkuaz = 0xFF00838F;
@@ -71,19 +93,19 @@ const Map<String, List<HazirKart>> hazirKartGruplari = {
     HazirKart('Ziraat Bankası', renk: _ziraat),
   ],
   'Diğer bankalar': [
-    HazirKart('DenizBank'),
-    HazirKart('Fibabanka'),
-    HazirKart('ING'),
-    HazirKart('QNB'),
-    HazirKart('Şekerbank'),
-    HazirKart('TEB'),
+    HazirKart('DenizBank', renk: _denizbank),
+    HazirKart('Fibabanka', renk: _fibabanka),
+    HazirKart('ING', renk: _ing),
+    HazirKart('QNB', renk: _qnb),
+    HazirKart('Şekerbank', renk: _sekerbank),
+    HazirKart('TEB', renk: _teb),
   ],
   'Katılım bankaları': [
-    HazirKart('Albaraka Türk'),
-    HazirKart('Kuveyt Türk'),
-    HazirKart('Türkiye Finans'),
-    HazirKart('Vakıf Katılım'),
-    HazirKart('Ziraat Katılım'),
+    HazirKart('Albaraka Türk', renk: _albaraka),
+    HazirKart('Kuveyt Türk', renk: _kuveytTurk),
+    HazirKart('Türkiye Finans', renk: _turkiyeFinans),
+    HazirKart('Vakıf Katılım', renk: _vakifKatilim),
+    HazirKart('Ziraat Katılım', renk: _ziraatKatilim),
   ],
   'Diğer ödemeler': [
     _paro,
