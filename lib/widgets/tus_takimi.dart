@@ -86,6 +86,50 @@ class _Tus extends StatelessWidget {
   );
 }
 
+/// Sık geçen yuvarlak tutarlar. Dokununca yalnızca tutar kutusunu doldurur;
+/// kaydetmek yine Kaydet düğmesiyledir.
+class HazirTutarlar extends StatelessWidget {
+  const HazirTutarlar({super.key, required this.onSec});
+
+  static const List<int> kuruslar = [50000, 100000, 150000, 200000];
+
+  final ValueChanged<int> onSec;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (final kurus in kuruslar)
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+              ),
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                onSec(kurus);
+              },
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  // "1.000,00 TL" yerine "1.000"
+                  paraBicimle(kurus).split(',').first,
+                  semanticsLabel: paraBicimle(kurus),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
 /// Yazılmakta olan tutarı ya da adedi büyük harflerle gösterir.
 class GirisGostergesi extends StatelessWidget {
   const GirisGostergesi({

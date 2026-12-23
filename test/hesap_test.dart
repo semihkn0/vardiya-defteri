@@ -203,6 +203,30 @@ void main() {
     expect(h.farkKurus, -10000);
   });
 
+  test('uzun açık kalan vardiya', () {
+    final bas = DateTime(2026, 12, 23, 22);
+    Vardiya v({DateTime? bitis}) => Vardiya(
+      id: 1,
+      baslangic: bas,
+      bitis: bitis,
+      baslangicBozukKurus: 0,
+      durum: VardiyaDurumu.acik,
+    );
+    bool sor(int saat, {int? son, DateTime? bitis}) => uzunVardiyaMi(
+      v(bitis: bitis),
+      simdi: bas.add(Duration(hours: saat)),
+      sonSorulan: son == null ? null : bas.add(Duration(hours: son)),
+    );
+    expect(sor(13), isFalse);
+    expect(sor(14), isTrue);
+    expect(sor(20, son: 14), isFalse);
+    expect(sor(26, son: 14), isTrue);
+    // Telefonun saati geri gitmişse sorulmaz.
+    expect(sor(-48), isFalse);
+    // Geçmişten yeniden açılan vardiya.
+    expect(sor(200, bitis: bas.add(const Duration(hours: 8))), isFalse);
+  });
+
   test('iki dakika içindeki aynı fiş yakalanır', () {
     final fisler = _detay(
       fisler: {

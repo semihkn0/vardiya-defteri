@@ -123,6 +123,44 @@ class DefterProvider extends ChangeNotifier {
   Future<void> vardiyaYenidenAc(int id) =>
       _yaz(() => depo.vardiyaYenidenAc(id));
 
+  static const String _uzunVardiyaAyari = 'uzun_vardiya_soruldu';
+
+  /// Açık vardiya unutulmuş görünüyorsa true. Olağan sürede veritabanına
+  /// gidilmez. Okuma hatası uyarıyı atlatır, uygulamayı durdurmaz.
+  Future<bool> uzunVardiyaSorulsunMu() async {
+    final vardiya = _acik?.vardiya;
+    if (vardiya == null || !uzunVardiyaMi(vardiya, simdi: simdi())) {
+      return false;
+    }
+    try {
+      final kayit = (await depo.ayarOku(_uzunVardiyaAyari))?.split(':');
+      final saat = kayit?.length == 2 && kayit![0] == '${vardiya.id}'
+          ? int.tryParse(kayit[1])
+          : null;
+      return uzunVardiyaMi(
+        vardiya,
+        simdi: simdi(),
+        sonSorulan: saat == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(saat),
+      );
+    } catch (hata) {
+      debugPrint('Uzun vardiya ayarı okunamadı: $hata');
+      return false;
+    }
+  }
+
+  Future<void> uzunVardiyaSoruldu(int vardiyaId) async {
+    try {
+      await depo.ayarYaz(
+        _uzunVardiyaAyari,
+        '$vardiyaId:${simdi().millisecondsSinceEpoch}',
+      );
+    } catch (hata) {
+      debugPrint('Uzun vardiya ayarı yazılamadı: $hata');
+    }
+  }
+
   // --- Fişler ---
 
   bool tekrarMi(int kartId, int tutarKurus) => tekrarFisMi(

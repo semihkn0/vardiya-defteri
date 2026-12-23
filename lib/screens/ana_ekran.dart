@@ -18,6 +18,7 @@ import 'kart_detay_ekrani.dart';
 import 'kart_secim_ekrani.dart';
 import 'nakit_giris_ekrani.dart';
 import 'tutar_ekrani.dart';
+import 'unutulan_vardiya.dart';
 
 void _git(BuildContext context, Widget ekran) =>
     Navigator.push<void>(context, MaterialPageRoute(builder: (_) => ekran));
@@ -54,7 +55,7 @@ class AnaEkran extends StatelessWidget {
       body: SafeArea(
         child: defter.acik == null
             ? const _VardiyaYok()
-            : _AcikVardiya(defter: defter),
+            : UnutulanVardiyaDenetimi(child: _AcikVardiya(defter: defter)),
       ),
     );
   }

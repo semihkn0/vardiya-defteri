@@ -581,4 +581,89 @@ void main() {
     await dokun(tester, find.text('Ana Sayfa'));
     expect(find.text('Vardiyayı Kapat'), findsOneWidget);
   });
+
+  testWidgets('hazır tutar kutuyu doldurur, kendiliğinden kaydetmez', (
+    tester,
+  ) async {
+    await ac(tester);
+    await tester.runAsync(() => defter.vardiyaBaslat(0));
+    await tester.pumpAndSettle();
+    await dokun(tester, find.text('Akbank'));
+    await yaz(tester, '7');
+    await dokun(tester, find.text('1.500'));
+    expect(metin(tester, 'giris'), '1.500 TL');
+    expect(defter.acik!.fisler, isEmpty);
+    await dokun(tester, find.text('Kaydet'));
+    expect(defter.acik!.fisler.single.tutarKurus, 150000);
+
+    // Aynı tutar yine sorulur, hazır tutar bu denetimi atlatmaz.
+    await dokun(tester, find.text('1.500'));
+    await dokun(tester, find.text('Kaydet'));
+    await dokun(tester, find.text('Hayır'));
+    expect(defter.acik!.fisler, hasLength(1));
+    await dokun(tester, find.text('Ana Sayfa'));
+    await dokun(tester, find.text('Çık'));
+
+    await dokun(tester, find.text('Nakit'));
+    await dokun(tester, find.text('500'));
+    await dokun(tester, find.text('Kaydet'));
+    expect(defter.acik!.nakitGirisleri.single.tutarKurus, 50000);
+  });
+
+  testWidgets('açık unutulan vardiya sorulur, ısrar edilmez', (tester) async {
+    const baslik = 'Vardiya hâlâ açık';
+    Future<void> bekle() async {
+      for (var i = 0; i < 4; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pumpAndSettle();
+      }
+    }
+
+    /// Uygulama arka plana gidip geri gelir.
+    Future<void> geriDon() async {
+      for (final durum in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(durum);
+      }
+      await bekle();
+    }
+
+    await ac(tester);
+    await tester.runAsync(() => defter.vardiyaBaslat(0));
+    await tester.pumpAndSettle();
+    saat = saat.add(const Duration(hours: 13));
+    await geriDon();
+    expect(find.text(baslik), findsNothing);
+
+    // Fiş girerken araya girmez, ana sayfaya dönünce sorar.
+    await dokun(tester, find.text('Akbank'));
+    saat = saat.add(const Duration(hours: 1));
+    await geriDon();
+    expect(find.text(baslik), findsNothing);
+    await dokun(tester, find.text('Ana Sayfa'));
+    expect(find.text(baslik), findsOneWidget);
+    await dokun(tester, find.text('Devam ediyorum'));
+
+    // Bir daha ancak 12 saat sonra sorar.
+    await geriDon();
+    await dokun(tester, find.text('Akbank'));
+    await dokun(tester, find.text('Ana Sayfa'));
+    expect(find.text(baslik), findsNothing);
+    saat = saat.add(const Duration(hours: 12));
+    await geriDon();
+    expect(find.text(baslik), findsOneWidget);
+    await dokun(
+      tester,
+      find.widgetWithText(FilledButton, 'Vardiyayı Kapat').last,
+    );
+    expect(find.textContaining('1/4'), findsOneWidget);
+  });
 }

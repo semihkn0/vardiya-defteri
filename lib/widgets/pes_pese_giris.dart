@@ -201,6 +201,13 @@ class _PesPeseGirisState extends State<PesPeseGiris> {
                 onGeriAl: _geriAl,
               ),
               const SizedBox(height: 6),
+              HazirTutarlar(
+                onSec: (kurus) => setState(() {
+                  _uyari = false;
+                  _giris = kurustanGiris(kurus);
+                }),
+              ),
+              const SizedBox(height: 4),
               Expanded(
                 child: TusTakimi(
                   onTus: (tus) => setState(() {

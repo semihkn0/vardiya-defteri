@@ -151,6 +151,25 @@ VardiyaHesabi vardiyaHesapla(VardiyaDetayi detay) {
   );
 }
 
+/// Bundan uzun açık kalan vardiya unutulmuş sayılıp sorulur.
+const Duration uzunVardiyaSuresi = Duration(hours: 14);
+
+/// "Devam ediyorum" dendikten sonra yeniden sorulana kadar geçen süre.
+const Duration uzunVardiyaAraligi = Duration(hours: 12);
+
+/// Vardiya açık unutulmuş olabilir mi? [sonSorulan], bu vardiya için en son ne
+/// zaman sorulduğudur. Geçmişten yeniden açılan vardiya bilerek açıldığı için
+/// sorulmaz.
+bool uzunVardiyaMi(
+  Vardiya vardiya, {
+  required DateTime simdi,
+  DateTime? sonSorulan,
+}) =>
+    vardiya.bitis == null &&
+    simdi.difference(vardiya.baslangic) >= uzunVardiyaSuresi &&
+    (sonSorulan == null ||
+        simdi.difference(sonSorulan).abs() >= uzunVardiyaAraligi);
+
 const Duration tekrarSuresi = Duration(minutes: 2);
 
 bool _azOnceMi(DateTime saat, DateTime simdi) =>
