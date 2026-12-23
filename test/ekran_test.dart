@@ -492,6 +492,14 @@ void main() {
     await tester.runAsync(() => defter.vardiyaBaslat(0));
     await tester.pumpAndSettle();
     await yaz(tester, '250');
+    Rect dugme(String ad) =>
+        tester.getRect(find.widgetWithText(OutlinedButton, ad));
+    final ozetYeri = dugme('Özet');
+    await dokun(tester, find.text('Özet'));
+    // Ana Sayfa, Özet düğmesiyle aynı yerdedir.
+    expect(dugme('Ana Sayfa'), ozetYeri);
+    await dokun(tester, find.text('Ana Sayfa'));
+    expect(metin(tester, 'giris'), '250 TL');
     await dokun(tester, find.text('Özet'));
     await dokun(tester, find.byType(BackButton));
     expect(metin(tester, 'giris'), '250 TL');

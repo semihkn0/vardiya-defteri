@@ -168,6 +168,8 @@ class _Ozet extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
           child: Row(
             children: [
+              const AnaSayfaDugmesi(dar: true),
+              const SizedBox(width: 8),
               DarDugme(
                 simge: Icons.receipt_long,
                 yazi: 'Tüm Fişler',
@@ -175,14 +177,16 @@ class _Ozet extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: FilledButton.icon(
+                child: FilledButton(
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(0, 72),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
                   onPressed: () => _git(context, const KapatmaEkrani()),
-                  icon: const Icon(Icons.lock_clock),
-                  label: const Text('Vardiyayı Kapat'),
+                  child: const Text(
+                    'Vardiyayı Kapat',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
             ],
