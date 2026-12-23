@@ -103,7 +103,9 @@ void main() {
       await tester.pumpAndSettle();
       String metin(String k) => tester.widget<Text>(find.byKey(Key(k))).data!;
 
-      // Ana ekran
+      // Ana sayfa ve Özet
+      expect(metin('kartToplami'), '3 fiş · 1.750,25 TL');
+      await dokun(tester, find.text('Özet'));
       expect(find.text('Kart toplamı · 3 fiş'), findsOneWidget);
       expect(metin('genelToplam'), '1.750,25 TL');
       expect(find.text('1.500,00 TL'), findsOneWidget);
@@ -193,6 +195,7 @@ ${pompa == null ? '' : 'Pompa satışı: $pompaYazisi\n'}SONUÇ: $sonuc''');
     await ac(tester);
     await tester.runAsync(() => defter.vardiyaBaslat(0));
     await tester.pumpAndSettle();
+    await dokun(tester, find.text('Özet'));
     await dokun(tester, find.text('Vardiyayı Kapat'));
     await dokun(tester, find.text('İleri'));
     for (final (dugme, toplam) in [
@@ -224,6 +227,7 @@ ${pompa == null ? '' : 'Pompa satışı: $pompaYazisi\n'}SONUÇ: $sonuc''');
       await defter.nakitEkle(NakitTuru.teslim, 2000_00);
     });
     await tester.pumpAndSettle();
+    await dokun(tester, find.text('Özet'));
     await dokun(tester, find.text('Vardiyayı Kapat'));
     await dokun(tester, find.text('İleri'));
     await dokun(tester, find.text('Evet, tutuyor')); // 3.000 TL

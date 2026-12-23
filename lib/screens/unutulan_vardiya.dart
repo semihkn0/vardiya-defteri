@@ -8,10 +8,15 @@ import 'kapatma_ekrani.dart';
 
 /// Ana sayfa görünür olduğunda uzun süredir açık kalmış vardiyayı sorar.
 ///
-/// Yalnızca ana sayfa öndeyken sorulur; fiş girerken araya girmez.
+/// Yalnızca ana sayfa öndeyken sorulur; tutar yazılıyken araya girmez.
 class UnutulanVardiyaDenetimi extends StatefulWidget {
-  const UnutulanVardiyaDenetimi({super.key, required this.child});
+  const UnutulanVardiyaDenetimi({
+    super.key,
+    required this.sorulabilir,
+    required this.child,
+  });
 
+  final bool sorulabilir;
   final Widget child;
 
   @override
@@ -44,7 +49,10 @@ class _UnutulanVardiyaDenetimiState extends State<UnutulanVardiyaDenetimi> {
     super.dispose();
   }
 
-  bool get _onde => mounted && (ModalRoute.of(context)?.isCurrent ?? false);
+  bool get _onde =>
+      mounted &&
+      widget.sorulabilir &&
+      (ModalRoute.of(context)?.isCurrent ?? false);
 
   Future<void> _denetle() async {
     if (_mesgul || !_onde) return;

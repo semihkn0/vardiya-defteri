@@ -26,7 +26,7 @@ Yeni APK'yı telefona gönder, dokun ve **Güncelle**'yi seç.
 
 ## Koyu ekran (gece)
 
-Ana ekranın üstündeki ay/güneş düğmesi koyu ve açık ekran arasında geçiş yapar. **Ayarlar > Ekran** bölümünde "Telefon" seçilirse telefonun kendi ayarına uyar. Varsayılan açık ekrandır, çünkü güneş altında daha iyi okunur.
+Özet ekranının üstündeki ay/güneş düğmesi koyu ve açık ekran arasında geçiş yapar. **Ayarlar > Ekran** bölümünde "Telefon" seçilirse telefonun kendi ayarına uyar. Varsayılan açık ekrandır, çünkü güneş altında daha iyi okunur.
 
 ## Hesap nasıl yapılıyor?
 
@@ -36,7 +36,7 @@ toplam tahsilat = net nakit + tüm kart fişleri
 fark            = toplam tahsilat - pompa satış toplamı
 ```
 
-Nakit satışlar vardiya boyunca **Nakit** kutusuna tek tek girilir. Uygulama elde olması gereken nakiti (bozuk para + alınan − teslim) gösterir; kapatırken tutuyorsa tek dokunuşla onaylanır, tutmuyorsa sayılır. Hesapta her zaman sayılan nakit esas alınır.
+Nakit satışlar vardiya boyunca ana sayfadaki **Nakit** düğmesiyle tek tek girilir. Uygulama elde olması gereken nakiti (bozuk para + alınan − teslim) gösterir; kapatırken tutuyorsa tek dokunuşla onaylanır, tutmuyorsa sayılır. Hesapta her zaman sayılan nakit esas alınır.
 
 Fark eksiyse **AÇIK**, artıysa **FAZLA**, sıfırsa **TAM** yazar. Pompa satışı girilmediyse fark hesaplanmaz.
 

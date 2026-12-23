@@ -3,19 +3,13 @@ import 'package:flutter/material.dart';
 /// Ekranın altında, tek elle basılabilen "Ana Sayfa" düğmesi. Arada kaç ekran
 /// olursa olsun doğrudan ana sayfaya döner.
 class AnaSayfaDugmesi extends StatelessWidget {
-  const AnaSayfaDugmesi({super.key, this.dar = false, this.cikilsinMi});
+  const AnaSayfaDugmesi({super.key, this.dar = false});
 
   /// Yanında başka düğme varken simge üstte, yazı altta durur.
   final bool dar;
 
-  /// Verilirse çıkmadan önce sorulur; false dönerse ekranda kalınır.
-  final Future<bool> Function()? cikilsinMi;
-
-  Future<void> _don(BuildContext context) async {
-    if (cikilsinMi != null && !await cikilsinMi!()) return;
-    if (!context.mounted) return;
-    Navigator.popUntil(context, (yol) => yol.isFirst);
-  }
+  void _don(BuildContext context) =>
+      Navigator.popUntil(context, (yol) => yol.isFirst);
 
   @override
   Widget build(BuildContext context) {

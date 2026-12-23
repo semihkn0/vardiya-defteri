@@ -141,9 +141,11 @@ class _KapatmaEkraniState extends State<KapatmaEkrani> {
     if (!mounted) return;
     setState(() => _mesgul = false);
     if (oldu) {
-      Navigator.pushReplacement<void, void>(
+      // Aradaki Özet kapanan vardiyayla birlikte boşalır; geri dönüş ana sayfaya.
+      Navigator.pushAndRemoveUntil<void>(
         context,
         MaterialPageRoute(builder: (_) => VardiyaDetayEkrani(vardiyaId: id)),
+        (yol) => yol.isFirst,
       );
     }
   }

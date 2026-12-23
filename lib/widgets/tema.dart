@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 /// Kart renkleri ve kırmızı/turuncu/yeşil sonuç kutuları iki temada da aynıdır.
 const Color tehlikeRengi = Color(0xFFB71C1C);
 
+/// Nakitin rengi. Kart renklerinden hiçbiriyle aynı değildir.
+const Color nakitRengi = Color(0xFF37474F);
+
 /// Gündüz, güneş altında: beyaz zemin, siyah yazı.
 ThemeData acikTema() => _tema(
   ColorScheme.fromSeed(
