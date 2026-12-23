@@ -94,15 +94,22 @@ class _GirisEkraniState extends State<GirisEkrani> {
         );
         if (!eklensin || !mounted) return;
       }
+      // Tutar kutudan hemen alınır; kayıt sürerken yazılmaya başlanan yeni
+      // tutarın ilk rakamları kayıt bitince silinmesin.
+      final yazilan = _giris;
+      setState(() => _giris = '');
       _Yer? yer;
       final oldu = await dene(context, () async => yer = await ekle(kurus));
-      if (!oldu || !mounted) return;
+      if (!mounted) return;
+      if (!oldu) {
+        if (_giris.isEmpty) setState(() => _giris = yazilan);
+        return;
+      }
       HapticFeedback.mediumImpact();
       _sonKayittanBeri
         ..reset()
         ..start();
       setState(() {
-        _giris = '';
         _geriAlinan = null;
         _son = yer;
         _kayitSayisi++;
