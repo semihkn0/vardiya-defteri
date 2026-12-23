@@ -737,6 +737,28 @@ void main() {
     expect(find.text('2.000,00 TL'), findsOneWidget);
   });
 
+  testWidgets('8 kartla Özet normal telefonda kaydırmadan sığar', (
+    tester,
+  ) async {
+    await ac(tester);
+    // 411 x 923; üstte 48 durum çubuğu, altta 48 düğme çubuğu.
+    tester.view.physicalSize = const Size(822, 1846);
+    tester.view.padding = const FakeViewPadding(top: 96, bottom: 96);
+    await tester.runAsync(() async {
+      await defter.kartlariEkle(
+        kartlariHazirla([for (var i = 3; i <= 8; i++) HazirKart('Kart $i')]),
+      );
+      await defter.vardiyaBaslat(0);
+      await defter.nakitEkle(NakitTuru.giris, 50000);
+    });
+    await tester.pumpAndSettle();
+    await dokun(tester, find.text('Özet'));
+    expect(
+      tester.getRect(find.text('Elinde olmalı: 500,00 TL')).bottom,
+      lessThan(tester.getRect(find.text('Tüm Fişler')).top - 40),
+    );
+  });
+
   testWidgets('vardiya kapanınca geri dönüş Vardiya Başlat ekranınadır', (
     tester,
   ) async {

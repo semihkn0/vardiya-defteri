@@ -138,7 +138,7 @@ class _Ozet extends StatelessWidget {
                     crossAxisCount: 2,
                     mainAxisSpacing: 10,
                     crossAxisSpacing: 10,
-                    mainAxisExtent: 24 + olcek.scale(96),
+                    mainAxisExtent: 16 + olcek.scale(76),
                   ),
                   itemCount: defter.gorunenKartlar.length,
                   itemBuilder: (context, i) {
@@ -218,7 +218,7 @@ class _KartKutusu extends StatelessWidget {
     child: InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: DefaultTextStyle(
           style: TextStyle(
             color: ustYazi(Color(kart.renk)),
