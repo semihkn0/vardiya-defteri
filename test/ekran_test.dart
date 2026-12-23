@@ -148,7 +148,10 @@ void main() {
     await dokun(tester, find.text('Akbank'));
     expect(uyari, findsNothing);
     expect(metin(tester, 'kartToplami'), '2 fiş · 2.501,00 TL');
+    // Üstteki satır düğme değildir; Özet yalnızca kendi düğmesiyle açılır.
     await dokun(tester, find.byKey(const Key('kartToplami')));
+    expect(find.byKey(const Key('genelToplam')), findsNothing);
+    await dokun(tester, find.text('Özet'));
     expect(metin(tester, 'genelToplam'), '2.501,00 TL');
   });
 

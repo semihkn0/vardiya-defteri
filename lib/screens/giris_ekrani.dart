@@ -216,7 +216,6 @@ class _GirisEkraniState extends State<GirisEkrani> {
                     nakit:
                         '${hesap.alinanNakit.adet} satış · '
                         '${paraBicimle(hesap.alinanNakit.kurus)}',
-                    onTap: _ozet,
                   ),
                   const SizedBox(height: 4),
                   GirisGostergesi(giris: _giris, uyari: _uyari, boy: 56),
@@ -340,48 +339,38 @@ class _GirisEkraniState extends State<GirisEkrani> {
   }
 }
 
-/// Kart ve nakit toplamını hep gösteren ince satır; dokununca Özet açılır.
+/// Kart ve nakit toplamını hep gösteren ince satır. Düğme değildir.
 class _ToplamSatiri extends StatelessWidget {
-  const _ToplamSatiri({
-    required this.kart,
-    required this.nakit,
-    required this.onTap,
-  });
+  const _ToplamSatiri({required this.kart, required this.nakit});
 
   final String kart;
   final String nakit;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => SizedBox(
     height: 40,
-    child: InkWell(
-      onTap: onTap,
-      child: Row(
-        children: [
-          for (final (anahtar, yazi) in [
-            ('kartToplami', kart),
-            ('nakitSatisi', nakit),
-          ]) ...[
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  yazi,
-                  key: Key(anahtar),
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                  ),
+    child: Row(
+      spacing: 12,
+      children: [
+        for (final (anahtar, yazi) in [
+          ('kartToplami', kart),
+          ('nakitSatisi', nakit),
+        ])
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                yazi,
+                key: Key(anahtar),
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
-            const SizedBox(width: 12),
-          ],
-          const Icon(Icons.chevron_right, size: 28),
-        ],
-      ),
+          ),
+      ],
     ),
   );
 }
