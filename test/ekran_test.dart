@@ -676,6 +676,118 @@ void main() {
     expect(find.textContaining('1/4'), findsOneWidget);
   });
 
+  testWidgets('yeniden açılan eski vardiya belli olur ve sorulur', (
+    tester,
+  ) async {
+    await ac(tester);
+    await tester.runAsync(() async {
+      await defter.vardiyaBaslat(0);
+      await defter.sayimToplamiKaydet(0);
+    });
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('eskiVardiya')), findsNothing);
+    final id = defter.acik!.vardiya.id;
+    saat = DateTime(2026, 12, 24, 6);
+    await tester.runAsync(defter.vardiyaKapat);
+    saat = DateTime(2026, 12, 25, 20);
+    await tester.runAsync(() => defter.vardiyaYenidenAc(id));
+    await tester.pumpAndSettle();
+    Future<void> gitGel() async {
+      await dokun(tester, find.text('Özet'));
+      await dokun(tester, find.byType(BackButton));
+    }
+
+    // Tarihi yazar, düzeltme sürerken sormaz.
+    expect(metin(tester, 'eskiVardiya'), '23.12 vardiyası açık');
+    await gitGel();
+    expect(find.text('Vardiya hâlâ açık'), findsNothing);
+    // Ertesi güne unutulursa sorar.
+    saat = DateTime(2026, 12, 26, 8);
+    await gitGel();
+    expect(find.text('Vardiya hâlâ açık'), findsOneWidget);
+    expect(find.textContaining('23.12.2026 vardiyasını'), findsOneWidget);
+    await dokun(tester, find.text('Devam ediyorum'));
+    await gitGel();
+    expect(find.text('Vardiya hâlâ açık'), findsNothing);
+  });
+
+  testWidgets('eldekinden fazla ve tekrar teslim sorulur', (tester) async {
+    await ac(tester);
+    await tester.runAsync(() async {
+      await defter.vardiyaBaslat(50000);
+      await defter.nakitEkle(NakitTuru.giris, 300000);
+    });
+    await tester.pumpAndSettle();
+    await dokun(tester, find.text('Özet'));
+    Future<void> teslim(String tutar) async {
+      await dokun(tester, find.text('Kasaya Teslim'));
+      await yaz(tester, tutar);
+      await dokun(tester, find.text('Teslimi Kaydet'));
+    }
+
+    Future<void> dugmeDonsun() async {
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    }
+
+    // Bir sıfır fazla: Düzelt deyince tutar silinmeden giriş ekranına dönülür.
+    await teslim('10000');
+    expect(find.textContaining('3.500,00 TL. Daha fazlasını'), findsOneWidget);
+    await dokun(tester, find.text('Düzelt'));
+    expect(metin(tester, 'giris'), '10.000 TL');
+    expect(defter.acik!.teslimler, isEmpty);
+    await yaz(tester, '1000');
+    await dokun(tester, find.text('Teslimi Kaydet'));
+    expect(defter.hesap!.teslimKurus, 100000);
+    await dugmeDonsun();
+
+    await teslim('1000');
+    expect(find.textContaining('Bunu az önce teslim ettin'), findsOneWidget);
+    await dokun(tester, find.text('Hayır'));
+    expect(defter.hesap!.teslimKurus, 100000);
+
+    // Elindekinin tamamı sorulmaz; fazlası onaylanırsa kaydedilir.
+    await teslim('2500');
+    expect(defter.hesap!.beklenenNakitKurus, 0);
+    await dugmeDonsun();
+    await teslim('100');
+    await dokun(tester, find.text('Evet, kaydet'));
+    expect(defter.hesap!.beklenenNakitKurus, -10000);
+
+    // Düzeltirken yalnızca büyütülürse sorulur.
+    await dokun(tester, find.text('Nakit'));
+    await dokun(tester, find.text('Kasaya Teslim'));
+    await dokun(tester, find.text('2.500,00 TL'));
+    await yaz(tester, '2400');
+    await dokun(tester, find.text('Kaydet'));
+    expect(defter.hesap!.beklenenNakitKurus, 0);
+    await dokun(tester, find.text('2.400,00 TL'));
+    await yaz(tester, '24000');
+    await dokun(tester, find.text('Kaydet'));
+    expect(find.textContaining('2.400,00 TL. Daha fazlasını'), findsOneWidget);
+    await dokun(tester, find.text('Düzelt'));
+    await dokun(tester, find.byType(BackButton));
+    expect(defter.hesap!.beklenenNakitKurus, 0);
+  });
+
+  testWidgets('pompa satışına 0 yazmak boş bırakmakla aynıdır', (tester) async {
+    await ac(tester);
+    await tester.runAsync(() async {
+      await defter.vardiyaBaslat(0);
+      await defter.sayimToplamiKaydet(100000);
+    });
+    await tester.pumpAndSettle();
+    await dokun(tester, find.text('Özet'));
+    await dokun(tester, find.text('Vardiyayı Kapat'));
+    await dokun(tester, find.text('İleri'));
+    await dokun(tester, find.text('İleri'));
+    await yaz(tester, '0,00');
+    await dokun(tester, find.text('Pompa Satışını Atla'));
+    expect(defter.acik!.vardiya.pompaSatisKurus, isNull);
+    expect(find.text('Pompa satışı girilmedi'), findsOneWidget);
+    expect(find.textContaining('FAZLA'), findsNothing);
+  });
+
   testWidgets('sayımdan sonra teslim girilince nakit yeniden onaylanır', (
     tester,
   ) async {

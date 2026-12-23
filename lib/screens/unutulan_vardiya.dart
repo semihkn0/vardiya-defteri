@@ -65,9 +65,12 @@ class _UnutulanVardiyaDenetimiState extends State<UnutulanVardiyaDenetimi> {
       final kapat = await onayla(
         context,
         baslik: 'Vardiya hâlâ açık',
-        mesaj:
-            'Bu vardiya ${tarihSaatBicimle(vardiya.baslangic)} saatinde '
-            'başladı. Bittiyse kapat, yeni fişler ona karışmasın.',
+        mesaj: vardiya.bitis == null
+            ? 'Bu vardiya ${tarihSaatBicimle(vardiya.baslangic)} saatinde '
+                  'başladı. Bittiyse kapat, yeni fişler ona karışmasın.'
+            : '${tarihBicimle(vardiya.baslangic)} vardiyasını yeniden '
+                  'açmıştın. Düzeltmen bittiyse kapat, yeni fişler ona '
+                  'karışmasın.',
         evet: 'Vardiyayı Kapat',
         hayir: 'Devam ediyorum',
       );

@@ -120,8 +120,11 @@ class DefterProvider extends ChangeNotifier {
   Future<void> vardiyaKapat() =>
       _yaz(() => depo.vardiyaKapat(_vardiyaId, simdi()));
 
-  Future<void> vardiyaYenidenAc(int id) =>
-      _yaz(() => depo.vardiyaYenidenAc(id));
+  Future<void> vardiyaYenidenAc(int id) => _yaz(() async {
+    await depo.vardiyaYenidenAc(id);
+    // Süre şimdi başlar; açar açmaz "hâlâ açık" diye sorulmasın.
+    await uzunVardiyaSoruldu(id);
+  });
 
   static const String _uzunVardiyaAyari = 'uzun_vardiya_soruldu';
 
@@ -196,6 +199,12 @@ class DefterProvider extends ChangeNotifier {
 
   bool tekrarNakit(int tutarKurus) => tekrarNakitMi(
     _acik?.nakitGirisleri ?? const [],
+    tutarKurus: tutarKurus,
+    simdi: simdi(),
+  );
+
+  bool tekrarTeslim(int tutarKurus) => tekrarNakitMi(
+    _acik?.teslimler ?? const [],
     tutarKurus: tutarKurus,
     simdi: simdi(),
   );

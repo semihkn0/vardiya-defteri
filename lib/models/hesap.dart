@@ -164,18 +164,23 @@ const Duration uzunVardiyaSuresi = Duration(hours: 14);
 /// "Devam ediyorum" dendikten sonra yeniden sorulana kadar geçen süre.
 const Duration uzunVardiyaAraligi = Duration(hours: 12);
 
+/// Geçmişten düzeltmek için yeniden açılan vardiyada aynı süre. Düzeltme kısa
+/// sürer; açık unutulursa yeni günün fişleri eski vardiyaya karışır.
+const Duration yenidenAcilanAraligi = Duration(hours: 2);
+
 /// Vardiya açık unutulmuş olabilir mi? [sonSorulan], bu vardiya için en son ne
-/// zaman sorulduğudur. Geçmişten yeniden açılan vardiya bilerek açıldığı için
-/// sorulmaz.
+/// zaman sorulduğu ya da vardiyanın yeniden açıldığı andır.
 bool uzunVardiyaMi(
   Vardiya vardiya, {
   required DateTime simdi,
   DateTime? sonSorulan,
 }) =>
-    vardiya.bitis == null &&
     simdi.difference(vardiya.baslangic) >= uzunVardiyaSuresi &&
     (sonSorulan == null ||
-        simdi.difference(sonSorulan).abs() >= uzunVardiyaAraligi);
+        simdi.difference(sonSorulan).abs() >=
+            (vardiya.bitis == null
+                ? uzunVardiyaAraligi
+                : yenidenAcilanAraligi));
 
 const Duration tekrarSuresi = Duration(minutes: 2);
 

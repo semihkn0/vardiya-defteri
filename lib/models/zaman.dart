@@ -12,6 +12,8 @@ String saatBicimle(DateTime z) => '${_iki(z.hour)}:${_iki(z.minute)}';
 
 String tarihBicimle(DateTime z) => '${_iki(z.day)}.${_iki(z.month)}.${z.year}';
 
+String gunAyBicimle(DateTime z) => '${_iki(z.day)}.${_iki(z.month)}';
+
 String tarihSaatBicimle(DateTime z) => '${tarihBicimle(z)} ${saatBicimle(z)}';
 
 String ayBicimle(DateTime z) => '${_aylar[z.month - 1]} ${z.year}';

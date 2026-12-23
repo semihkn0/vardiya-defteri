@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../models/hesap.dart';
 import '../models/nakit.dart';
 import '../models/para.dart';
+import '../models/zaman.dart';
 import '../providers/defter_provider.dart';
 import '../widgets/ana_sayfa_dugmesi.dart';
 import '../widgets/diyaloglar.dart';
@@ -192,6 +193,7 @@ class _GirisEkraniState extends State<GirisEkrani> {
       for (final k in defter.kartlar)
         if (k.aktif) k,
     ];
+    final vardiya = defter.acik!.vardiya;
     final hesap = defter.hesap!;
     final soluk = _kurus == 0;
 
@@ -209,6 +211,9 @@ class _GirisEkraniState extends State<GirisEkrani> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // Yeniden açılan vardiyaya bugünün fişleri yazılmasın.
+                  if (vardiya.bitis != null)
+                    _EskiVardiyaSeridi(vardiya.baslangic),
                   _ToplamSatiri(
                     kart:
                         '${hesap.fisAdedi} fiş · '
@@ -337,6 +342,35 @@ class _GirisEkraniState extends State<GirisEkrani> {
       ),
     );
   }
+}
+
+/// Geçmişten yeniden açılmış vardiyada, girişlerin hangi güne yazıldığı.
+class _EskiVardiyaSeridi extends StatelessWidget {
+  const _EskiVardiyaSeridi(this.baslangic);
+
+  final DateTime baslangic;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 32,
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFF9800),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        '${gunAyBicimle(baslangic)} vardiyası açık',
+        key: const Key('eskiVardiya'),
+        style: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+          color: Colors.black,
+        ),
+      ),
+    ),
+  );
 }
 
 /// Kart ve nakit toplamını hep gösteren ince satır. Düğme değildir.

@@ -12,20 +12,57 @@ import '../widgets/ozet_satirlari.dart';
 import 'tutar_ekrani.dart';
 
 /// Teslim tutarını sorup kaydeder. Kaydedilen tutarı, vazgeçilirse null döner.
-Future<int?> teslimEkle(BuildContext context) async {
+/// [onceki], "Düzelt" denince giriş ekranına geri konan tutardır.
+Future<int?> teslimEkle(BuildContext context, {TutarSonucu? onceki}) async {
   final defter = context.read<DefterProvider>();
   final sonuc = await tutarSor(
     context,
     baslik: 'Kasaya Teslim',
     onay: 'Teslimi Kaydet',
+    baslangicKurus: onceki?.kurus,
     notSorulsun: true,
+    not: onceki?.not,
   );
   if (sonuc == null || !context.mounted) return null;
+  if (defter.tekrarTeslim(sonuc.kurus)) {
+    final eklensin = await onayla(
+      context,
+      baslik: paraBicimle(sonuc.kurus),
+      mesaj: 'Bunu az önce teslim ettin, yine de eklensin mi?',
+      evet: 'Evet, ekle',
+      hayir: 'Hayır',
+    );
+    if (!eklensin || !context.mounted) return null;
+  }
+  final uygun = await _eldenFazlaysaSor(context, sonuc.kurus);
+  if (!context.mounted) return null;
+  if (!uygun) return teslimEkle(context, onceki: sonuc);
   final oldu = await dene(
     context,
     () => defter.nakitEkle(NakitTuru.teslim, sonuc.kurus, not: sonuc.not),
   );
   return oldu ? sonuc.kurus : null;
+}
+
+/// Teslim, elde olması gerekenden fazlaysa sorar. Nakit satışlar tek tek
+/// girilmiyorsa elde ne olduğu bilinmez, sorulmaz.
+Future<bool> _eldenFazlaysaSor(
+  BuildContext context,
+  int kurus, {
+  int eskiKurus = 0,
+}) async {
+  final hesap = context.read<DefterProvider>().hesap!;
+  final elde = hesap.beklenenNakitKurus + eskiKurus;
+  if (hesap.alinanNakit.adet == 0 || kurus <= elde) return true;
+  return onayla(
+    context,
+    baslik: paraBicimle(kurus),
+    mesaj:
+        'Elinde olması gereken nakit ${paraBicimle(elde)}. Daha fazlasını mı '
+        'teslim ettin?',
+    evet: 'Evet, kaydet',
+    hayir: 'Düzelt',
+  );
 }
 
 /// Alınan nakitlerin ve kasaya yapılan ara teslimlerin listesi.
@@ -110,6 +147,15 @@ class _Liste extends StatelessWidget {
       not: kayit.not,
     );
     if (sonuc == null || !context.mounted) return;
+    if (_teslim && sonuc.kurus > kayit.tutarKurus) {
+      final uygun = await _eldenFazlaysaSor(
+        context,
+        sonuc.kurus,
+        eskiKurus: kayit.tutarKurus,
+      );
+      if (!context.mounted) return;
+      if (!uygun) return _duzenle(context, kayit);
+    }
     await dene(
       context,
       () =>

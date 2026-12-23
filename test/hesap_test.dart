@@ -223,8 +223,11 @@ void main() {
     expect(sor(26, son: 14), isTrue);
     // Telefonun saati geri gitmişse sorulmaz.
     expect(sor(-48), isFalse);
-    // Geçmişten yeniden açılan vardiya.
-    expect(sor(200, bitis: bas.add(const Duration(hours: 8))), isFalse);
+    // Geçmişten yeniden açılan vardiyada açıldığı andan 2 saat sonra sorulur.
+    final bitis = bas.add(const Duration(hours: 8));
+    expect(sor(200, bitis: bitis), isTrue);
+    expect(sor(201, son: 200, bitis: bitis), isFalse);
+    expect(sor(202, son: 200, bitis: bitis), isTrue);
   });
 
   test('iki dakika içindeki aynı fiş yakalanır', () {

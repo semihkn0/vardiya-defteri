@@ -38,7 +38,7 @@ fark            = toplam tahsilat - pompa satış toplamı
 
 Nakit satışlar vardiya boyunca ana sayfadaki **Nakit** düğmesiyle tek tek girilir. Uygulama elde olması gereken nakiti (bozuk para + alınan − teslim) gösterir; kapatırken tutuyorsa tek dokunuşla onaylanır, tutmuyorsa sayılır. Hesapta her zaman sayılan nakit esas alınır.
 
-Fark eksiyse **AÇIK**, artıysa **FAZLA**, sıfırsa **TAM** yazar. Pompa satışı girilmediyse fark hesaplanmaz.
+Fark eksiyse **AÇIK**, artıysa **FAZLA**, sıfırsa **TAM** yazar. Pompa satışı girilmediyse ya da 0 yazıldıysa fark hesaplanmaz.
 
 Aylık özette vardiya, başladığı aya yazılır; ayın son gecesi başlayan vardiya bölünmez.
 

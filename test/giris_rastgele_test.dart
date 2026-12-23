@@ -134,6 +134,7 @@ void main() {
       await ac(tester, bozuk);
       final kayitlar = <_Kayit>[];
       final teslimler = <int>[];
+      DateTime? sonTeslim;
       final yapilanlar = <String>[];
       _Kayit? son;
       var kutu = 0;
@@ -221,7 +222,25 @@ void main() {
             await dokun(tester, find.text('Kasaya Teslim'));
             await yaz(tester, '750');
             await dokun(tester, find.text('Teslimi Kaydet'));
+            final tekrar =
+                sonTeslim != null &&
+                saat.difference(sonTeslim) <= const Duration(minutes: 2);
+            expect(find.text('Evet, ekle').evaluate().isNotEmpty, tekrar);
+            if (tekrar) await dokun(tester, find.text('Evet, ekle'));
+            final nakitler = kayitlar.where((k) => k.hedef == 0);
+            final elde =
+                bozuk +
+                nakitler.fold(0, (t, k) => t + k.kurus) -
+                teslimler.fold(0, (t, k) => t + k);
+            final fazla = nakitler.isNotEmpty && elde < 750_00;
+            expect(
+              find.text('Evet, kaydet').evaluate().isNotEmpty,
+              fazla,
+              reason: '$yapilanlar',
+            );
+            if (fazla) await dokun(tester, find.text('Evet, kaydet'));
             teslimler.add(750_00);
+            sonTeslim = saat;
             expect(
               metin(tester, 'genelToplam'),
               tlYaz(defter.hesap!.kartToplamKurus),

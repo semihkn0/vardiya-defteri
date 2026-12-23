@@ -47,6 +47,12 @@ class _KapatmaEkraniState extends State<KapatmaEkrani> {
     _eskiPompa = kurus != null;
   }
 
+  /// Boş ya da 0 ise null: satış 0 sayılırsa bütün tahsilat FAZLA çıkardı.
+  int? get _pompaKurus {
+    final kurus = paraAyristir(_pompa);
+    return kurus == 0 ? null : kurus;
+  }
+
   Future<void> _ileri() async {
     if (_mesgul) return;
     setState(() => _mesgul = true);
@@ -117,10 +123,7 @@ class _KapatmaEkraniState extends State<KapatmaEkrani> {
       return dene(context, defter.sayimOnayla);
     }
     if (_adim == 2) {
-      return dene(
-        context,
-        () => defter.pompaSatisiKaydet(paraAyristir(_pompa)),
-      );
+      return dene(context, () => defter.pompaSatisiKaydet(_pompaKurus));
     }
     return true;
   }
@@ -204,7 +207,7 @@ class _KapatmaEkraniState extends State<KapatmaEkrani> {
                     child: Text(
                       sonAdim
                           ? 'Vardiyayı Kapat'
-                          : _adim == 2 && _pompa.isEmpty
+                          : _adim == 2 && _pompaKurus == null
                           ? 'Pompa Satışını Atla'
                           : _adim == 1 && _soruluyor(defter)
                           ? 'Evet, tutuyor'
