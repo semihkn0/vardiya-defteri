@@ -539,12 +539,60 @@ void main() {
       expect(await oku(), once);
       for (final v in await db.query('vardiya')) {
         final acik = v['durum'] == 'acik';
-        expect(v, {...eski[v['id']]!, 'sayim_bekliyor': acik ? 1 : 0});
+        expect(v, {
+          ...eski[v['id']]!,
+          'sayim_bekliyor': acik ? 1 : 0,
+          'diger_sayim_bekliyor': 1,
+        });
       }
       final kapali = (await Depo(db).detay(1))!;
       expect(vardiyaHesapla(kapali).sayilanNakitKurus, 1500);
       await db.close();
     });
+
+    test(
+      'sürüm 5 kayıtları korunur, eski adetlere dönülünce sorulur',
+      () async {
+        var db = await ac(semaAdimlari.sublist(0, 5));
+        final vardiya = {
+          'id': 1,
+          'baslangic': 1,
+          'bitis': 2,
+          'baslangic_bozuk_kurus': 700,
+          'pompa_satis_kurus': 5000,
+          'sayim_yontemi': 'toplam',
+          'sayilan_toplam_kurus': 800,
+          'not_metni': 'not',
+          'durum': 'kapali',
+          'sayim_bekliyor': 0,
+        };
+        final sayim = {
+          'vardiya_id': 1,
+          'tur': 'banknot',
+          'deger_kurus': 500,
+          'adet': 3,
+        };
+        await db.insert('vardiya', vardiya);
+        await db.insert('nakit_sayim', sayim);
+        await db.insert('vardiya', {'id': 2, 'baslangic': 3, 'durum': 'acik'});
+        await db.close();
+
+        db = await ac();
+        final satirlar = await db.query('vardiya', orderBy: 'id');
+        expect(satirlar[0], {...vardiya, 'diger_sayim_bekliyor': 1});
+        expect(satirlar[1]['diger_sayim_bekliyor'], 0);
+        expect(await db.query('nakit_sayim'), [sayim]);
+
+        final depo = Depo(db);
+        expect(vardiyaHesapla((await depo.detay(1))!).sayilanNakitKurus, 800);
+        await depo.sayimToplamiKaydet(2, 0);
+        await depo.vardiyaKapat(2, aksam);
+        await depo.vardiyaYenidenAc(1);
+        await depo.sayimYontemiKaydet(1, SayimYontemi.adet);
+        expect((await depo.detay(1))!.vardiya.sayimBekliyor, isTrue);
+        await db.close();
+      },
+    );
 
     test('sürüm yükseltme veriyi korur, düşürme reddedilir', () async {
       var db = await ac();

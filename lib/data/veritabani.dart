@@ -128,6 +128,17 @@ const List<List<String>> semaAdimlari = [
     UPDATE vardiya SET sayim_bekliyor = 1
       WHERE durum = 'acik' AND sayim_yontemi IS NOT NULL''',
   ],
+  // Sürüm 6: adetle ve toplamla sayımın onayı ayrı izlenir. Önceki sürümler
+  // seçili olmayan sayımın eskiyip eskimediğini bilmediği için, ona dönülürse
+  // bir kez sorulur.
+  [
+    '''
+    ALTER TABLE vardiya ADD COLUMN diger_sayim_bekliyor INTEGER NOT NULL
+      DEFAULT 0 CHECK (diger_sayim_bekliyor IN (0,1))''',
+    '''
+    UPDATE vardiya SET diger_sayim_bekliyor = 1
+      WHERE sayim_yontemi IS NOT NULL''',
+  ],
 ];
 
 int get semaSurumu => semaAdimlari.length;

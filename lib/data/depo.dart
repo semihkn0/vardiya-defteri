@@ -228,7 +228,10 @@ class Depo {
   });
 
   Future<void> sayimYontemiKaydet(int vardiyaId, SayimYontemi yontem) =>
-      _acikVardiyayiGuncelle(vardiyaId, {'sayim_yontemi': yontem.name});
+      db.transaction((t) async {
+        await _acikVardiya(t, vardiyaId);
+        await _yontemeGec(t, vardiyaId, yontem);
+      });
 
   Future<void> sayimAdediKaydet(int vardiyaId, ParaBirimi birim, int adet) =>
       db.transaction((t) async {
@@ -240,19 +243,19 @@ class Depo {
           'deger_kurus': birim.degerKurus,
           'adet': adet,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
-        await t.update(
-          'vardiya',
-          {'sayim_yontemi': SayimYontemi.adet.name},
-          where: 'id = ?',
-          whereArgs: [vardiyaId],
-        );
+        await _yontemeGec(t, vardiyaId, SayimYontemi.adet);
       });
 
   Future<void> sayimToplamiKaydet(int vardiyaId, int kurus) =>
-      _acikVardiyayiGuncelle(vardiyaId, {
-        'sayim_yontemi': SayimYontemi.toplam.name,
-        'sayilan_toplam_kurus': kurus,
-        'sayim_bekliyor': 0,
+      db.transaction((t) async {
+        await _acikVardiya(t, vardiyaId);
+        await _yontemeGec(t, vardiyaId, SayimYontemi.toplam);
+        await t.update(
+          'vardiya',
+          {'sayilan_toplam_kurus': kurus, 'sayim_bekliyor': 0},
+          where: 'id = ?',
+          whereArgs: [vardiyaId],
+        );
       });
 
   /// Nakit değiştikten sonra girilmiş sayımın hâlâ doğru olduğu onaylandı.
@@ -372,10 +375,31 @@ class Depo {
   /// toplam silinmez; adet düzeltmek ya da yöntem değiştirmek onay sayılmaz.
   Future<void> _sayimiBeklet(Transaction t, int vardiyaId) => t.update(
     'vardiya',
-    {'sayim_bekliyor': 1},
+    {'sayim_bekliyor': 1, 'diger_sayim_bekliyor': 1},
     where: 'id = ? AND sayim_yontemi IS NOT NULL',
     whereArgs: [vardiyaId],
   );
+
+  /// Sayım yöntemini seçer. Yöntem değişiyorsa iki sayımın onay işareti de yer
+  /// değiştirir; nakit değişmeden önceki adetlere dönülürse onay yine istenir.
+  Future<void> _yontemeGec(
+    Transaction t,
+    int vardiyaId,
+    SayimYontemi yontem,
+  ) async {
+    await t.rawUpdate(
+      'UPDATE vardiya SET sayim_bekliyor = diger_sayim_bekliyor, '
+      'diger_sayim_bekliyor = sayim_bekliyor '
+      'WHERE id = ? AND sayim_yontemi <> ?',
+      [vardiyaId, yontem.name],
+    );
+    await t.update(
+      'vardiya',
+      {'sayim_yontemi': yontem.name},
+      where: 'id = ?',
+      whereArgs: [vardiyaId],
+    );
+  }
 
   /// Kapalı vardiyaya yazılmasını engeller.
   Future<Map<String, Object?>> _acikVardiya(
