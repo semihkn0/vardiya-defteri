@@ -10,13 +10,13 @@ class TemaProvider extends ChangeNotifier {
 
   final Depo depo;
 
-  // Seçilmemişse açık: güneş altında koyu ekran okunmaz.
-  ThemeMode _mod = ThemeMode.light;
+  // Seçilmemişse telefonun temasına uyar.
+  ThemeMode _mod = ThemeMode.system;
   ThemeMode get mod => _mod;
 
   Future<void> yukle() async {
     final kayit = await depo.ayarOku(_temaAyari);
-    _mod = ThemeMode.values.asNameMap()[kayit] ?? ThemeMode.light;
+    _mod = ThemeMode.values.asNameMap()[kayit] ?? ThemeMode.system;
     notifyListeners();
   }
 

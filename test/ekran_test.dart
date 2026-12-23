@@ -377,6 +377,27 @@ void main() {
     expect(find.textContaining('FAZLA'), findsOneWidget);
   });
 
+  testWidgets('tema seçilmemişse telefona uyar, seçilmişse seçim kalır', (
+    tester,
+  ) async {
+    final telefon = tester.platformDispatcher;
+    addTearDown(telefon.clearPlatformBrightnessTestValue);
+    Brightness ekran() =>
+        Theme.of(tester.element(find.byType(Scaffold).first)).brightness;
+
+    telefon.platformBrightnessTestValue = Brightness.dark;
+    await ac(tester);
+    expect(ekran(), Brightness.dark);
+    telefon.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpAndSettle();
+    expect(ekran(), Brightness.light);
+
+    await tester.runAsync(() => tema.degistir(ThemeMode.light));
+    telefon.platformBrightnessTestValue = Brightness.dark;
+    await tester.pumpAndSettle();
+    expect(ekran(), Brightness.light);
+  });
+
   testWidgets('koyu tema düğmeyle açılır ve hatırlanır', (tester) async {
     await ac(tester);
     await tester.runAsync(() => defter.vardiyaBaslat(0));

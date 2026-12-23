@@ -26,7 +26,7 @@ Yeni APK'yı telefona gönder, dokun ve **Güncelle**'yi seç.
 
 ## Koyu ekran (gece)
 
-Özet ekranının üstündeki ay/güneş düğmesi koyu ve açık ekran arasında geçiş yapar. **Ayarlar > Ekran** bölümünde "Telefon" seçilirse telefonun kendi ayarına uyar. Varsayılan açık ekrandır, çünkü güneş altında daha iyi okunur.
+Özet ekranının üstündeki ay/güneş düğmesi koyu ve açık ekran arasında geçiş yapar. Seçim yapılmadıysa uygulama telefonun temasına uyar. Düğmeyle seçilen ekran hatırlanır; yeniden telefona uyması için **Ayarlar > Ekran** bölümünden "Telefon" seçilir.
 
 ## Hesap nasıl yapılıyor?
 
