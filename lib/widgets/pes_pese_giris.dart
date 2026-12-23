@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -62,6 +64,27 @@ class _PesPeseGirisState extends State<PesPeseGiris> {
   /// basılınca bir önceki kayıt da silinmesin.
   int? _geriAlinan;
 
+  /// Az önce kaydedilen tutar; kısa süre yeşil kutuda gösterilir. Alttan çıkan
+  /// mesaj Kaydet düğmesini kapatıp peş peşe girişi yavaşlatırdı.
+  int? _eklenen;
+  int _kayitSayisi = 0;
+  Timer? _eklendiSayaci;
+
+  @override
+  void dispose() {
+    _eklendiSayaci?.cancel();
+    super.dispose();
+  }
+
+  void _eklendiGoster(int kurus) {
+    _eklenen = kurus;
+    _kayitSayisi++;
+    _eklendiSayaci?.cancel();
+    _eklendiSayaci = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted) setState(() => _eklenen = null);
+    });
+  }
+
   Future<void> _kaydet() async {
     if (_mesgul) return;
     final kurus = paraAyristir(_giris);
@@ -93,6 +116,7 @@ class _PesPeseGirisState extends State<PesPeseGiris> {
           _giris = '';
           _not = null;
           _geriAlinan = null;
+          _eklendiGoster(kurus);
         });
       }
     } finally {
@@ -107,7 +131,10 @@ class _PesPeseGirisState extends State<PesPeseGiris> {
     if (!mounted) return;
     setState(() {
       _mesgul = false;
-      if (oldu) _geriAlinan = son.kurus;
+      if (oldu) {
+        _geriAlinan = son.kurus;
+        _eklenen = null;
+      }
     });
   }
 
@@ -193,12 +220,23 @@ class _PesPeseGirisState extends State<PesPeseGiris> {
               const SizedBox(height: 6),
               GirisGostergesi(giris: _giris, uyari: _uyari),
               const SizedBox(height: 6),
-              _SonFis(
-                son: widget.son,
-                birim: widget.birim,
-                geriAlinan: _geriAlinan,
-                vardiyaBaslangici: widget.vardiyaBaslangici,
-                onGeriAl: _geriAl,
+              // Her kayıtta bir kez hafifçe büyüyüp yerine oturur; peş peşe
+              // girişte yeşil kutu zaten açıkken de yeni kayıt fark edilir.
+              TweenAnimationBuilder<double>(
+                key: ValueKey(_kayitSayisi),
+                tween: Tween(begin: _kayitSayisi == 0 ? 1 : 1.05, end: 1),
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOut,
+                builder: (_, olcek, kutu) =>
+                    Transform.scale(scale: olcek, child: kutu),
+                child: _SonFis(
+                  son: widget.son,
+                  birim: widget.birim,
+                  geriAlinan: _geriAlinan,
+                  eklenen: _eklenen,
+                  vardiyaBaslangici: widget.vardiyaBaslangici,
+                  onGeriAl: _geriAl,
+                ),
               ),
               const SizedBox(height: 6),
               HazirTutarlar(
@@ -268,6 +306,7 @@ class _SonFis extends StatelessWidget {
     required this.son,
     required this.birim,
     required this.geriAlinan,
+    required this.eklenen,
     required this.vardiyaBaslangici,
     required this.onGeriAl,
   });
@@ -275,6 +314,7 @@ class _SonFis extends StatelessWidget {
   final SonKayit? son;
   final String birim;
   final int? geriAlinan;
+  final int? eklenen;
   final DateTime vardiyaBaslangici;
   final ValueChanged<SonKayit> onGeriAl;
 
@@ -282,7 +322,10 @@ class _SonFis extends StatelessWidget {
   Widget build(BuildContext context) {
     final son = this.son;
     final geriAlinan = this.geriAlinan;
-    final yazi = geriAlinan != null
+    final eklenen = this.eklenen;
+    final yazi = eklenen != null
+        ? '✓ ${paraBicimle(eklenen)} eklendi'
+        : geriAlinan != null
         ? '${paraBicimle(geriAlinan)} geri alındı'
         : son == null
         ? 'Henüz $birim yok'
@@ -292,7 +335,9 @@ class _SonFis extends StatelessWidget {
       height: 56,
       padding: const EdgeInsets.only(left: 14),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        color: eklenen != null
+            ? const Color(0xFF1B5E20)
+            : Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -304,9 +349,10 @@ class _SonFis extends StatelessWidget {
               child: Text(
                 yazi,
                 key: const Key('sonFis'),
-                style: const TextStyle(
-                  fontSize: 18,
+                style: TextStyle(
+                  fontSize: eklenen != null ? 21 : 18,
                   fontWeight: FontWeight.w700,
+                  color: eklenen != null ? Colors.white : null,
                 ),
               ),
             ),
@@ -314,7 +360,9 @@ class _SonFis extends StatelessWidget {
           if (geriAlinan == null && son != null)
             TextButton.icon(
               style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: eklenen != null
+                    ? Colors.white
+                    : Theme.of(context).colorScheme.error,
               ),
               onPressed: () => onGeriAl(son),
               icon: const Icon(Icons.undo),

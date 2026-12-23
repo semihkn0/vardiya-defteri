@@ -118,6 +118,10 @@ void main() {
     await dokun(tester, find.text('Kaydet'));
     expect(metin(tester, 'giris'), '0 TL');
     expect(metin(tester, 'kartToplami'), '1 fiş · 1.250,50 TL');
+    // Kayıt önce yeşil kutuda onaylanır, sonra "Son" satırına döner.
+    expect(metin(tester, 'sonFis'), '✓ 1.250,50 TL eklendi');
+    expect(find.text('Geri Al'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
     expect(metin(tester, 'sonFis'), 'Son: 1.250,50 TL · 22:00');
 
     // Boş tutar kaydedilmez.
@@ -728,5 +732,35 @@ void main() {
     await dokun(tester, find.text('Evet, bu kadar'));
     expect(find.textContaining('3/4'), findsOneWidget);
     expect(defter.acik!.vardiya.sayimBekliyor, isFalse);
+  });
+
+  testWidgets('kaydedilen tutar görünür, geri alınınca hemen kalkar', (
+    tester,
+  ) async {
+    await ac(tester);
+    await tester.runAsync(() => defter.vardiyaBaslat(0));
+    await tester.pumpAndSettle();
+    await dokun(tester, find.text('Nakit'));
+    expect(metin(tester, 'sonFis'), 'Henüz satış yok');
+
+    // Peş peşe girişte kutu hep son kaydı gösterir, giriş beklemez.
+    await yaz(tester, '500');
+    await dokun(tester, find.text('Kaydet'));
+    expect(metin(tester, 'sonFis'), '✓ 500,00 TL eklendi');
+    await yaz(tester, '750');
+    await dokun(tester, find.text('Kaydet'));
+    expect(metin(tester, 'sonFis'), '✓ 750,00 TL eklendi');
+    expect(defter.acik!.nakitGirisleri, hasLength(2));
+
+    await dokun(tester, find.text('Geri Al'));
+    expect(metin(tester, 'sonFis'), '750,00 TL geri alındı');
+    expect(defter.acik!.nakitGirisleri, hasLength(1));
+
+    // Yeşil kutu açıkken ekrandan çıkmak hata vermez.
+    await yaz(tester, '900');
+    await dokun(tester, find.text('Kaydet'));
+    await dokun(tester, find.text('Ana Sayfa'));
+    await tester.pump(const Duration(seconds: 2));
+    expect(metin(tester, 'nakitToplami'), '1.400,00 TL');
   });
 }
