@@ -137,6 +137,7 @@ class GirisGostergesi extends StatelessWidget {
     required this.giris,
     this.birim = 'TL',
     this.uyari = false,
+    this.boy = 76,
   });
 
   final String giris;
@@ -145,11 +146,12 @@ class GirisGostergesi extends StatelessWidget {
   /// Tutar yazılmadan kaydedilmek istenince kutu kırmızıya döner. Alttan çıkan
   /// mesaj Kaydet düğmesini kapattığı için uyarı burada gösterilir.
   final bool uyari;
+  final double boy;
 
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    height: 76,
+    height: boy,
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
     decoration: BoxDecoration(
       border: Border.all(

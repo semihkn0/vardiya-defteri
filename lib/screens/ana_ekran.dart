@@ -369,6 +369,11 @@ class _NakitKutusu extends StatelessWidget {
                       ),
                     ),
                     Text('Kasaya teslim: ${paraBicimle(hesap.teslimKurus)}'),
+                    if (hesap.alinanNakit.adet > 0)
+                      Text(
+                        'Elinde olmalı: '
+                        '${paraBicimle(hesap.beklenenNakitKurus)}',
+                      ),
                   ],
                 ),
               ),

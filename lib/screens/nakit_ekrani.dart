@@ -11,11 +11,26 @@ import '../widgets/kayit_listesi.dart';
 import '../widgets/ozet_satirlari.dart';
 import 'tutar_ekrani.dart';
 
+/// Teslim tutarını sorup kaydeder. Kaydedilen tutarı, vazgeçilirse null döner.
+Future<int?> teslimEkle(BuildContext context) async {
+  final defter = context.read<DefterProvider>();
+  final sonuc = await tutarSor(
+    context,
+    baslik: 'Kasaya Teslim',
+    onay: 'Teslimi Kaydet',
+    notSorulsun: true,
+  );
+  if (sonuc == null || !context.mounted) return null;
+  final oldu = await dene(
+    context,
+    () => defter.nakitEkle(NakitTuru.teslim, sonuc.kurus, not: sonuc.not),
+  );
+  return oldu ? sonuc.kurus : null;
+}
+
 /// Alınan nakitlerin ve kasaya yapılan ara teslimlerin listesi.
 class NakitEkrani extends StatelessWidget {
-  const NakitEkrani({super.key, required this.ilkSekme});
-
-  final NakitTuru ilkSekme;
+  const NakitEkrani({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +41,6 @@ class NakitEkrani extends StatelessWidget {
     const sekmeYazisi = TextStyle(fontSize: 18, fontWeight: FontWeight.w800);
     return DefaultTabController(
       length: NakitTuru.values.length,
-      initialIndex: ilkSekme.index,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Nakit Listesi'),
@@ -84,21 +98,6 @@ class _Liste extends StatelessWidget {
   final NakitTuru tur;
 
   bool get _teslim => tur == NakitTuru.teslim;
-
-  Future<void> _ekle(BuildContext context) async {
-    final defter = context.read<DefterProvider>();
-    final sonuc = await tutarSor(
-      context,
-      baslik: 'Kasaya Teslim',
-      onay: 'Teslimi Kaydet',
-      notSorulsun: true,
-    );
-    if (sonuc == null || !context.mounted) return;
-    await dene(
-      context,
-      () => defter.nakitEkle(tur, sonuc.kurus, not: sonuc.not),
-    );
-  }
 
   Future<void> _duzenle(BuildContext context, NakitKaydi kayit) async {
     final defter = context.read<DefterProvider>();
@@ -178,7 +177,7 @@ class _Liste extends StatelessWidget {
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(0, 72),
                         ),
-                        onPressed: () => _ekle(context),
+                        onPressed: () => teslimEkle(context),
                         icon: const Icon(Icons.add),
                         label: const Text('Teslim Ekle'),
                       ),

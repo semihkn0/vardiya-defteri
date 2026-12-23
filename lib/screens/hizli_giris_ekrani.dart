@@ -33,6 +33,10 @@ class HizliGirisEkrani extends StatefulWidget {
 class _HizliGirisEkraniState extends State<HizliGirisEkrani> {
   static const double _dugmeBoyu = 56;
   static const double _aralik = 8;
+  static const double _bosluk = 14;
+
+  /// Küçük ekranda tuşlar bundan fazla sıkışmaz; kart bölümü kayar.
+  static const double _enAzTusBoyu = 56;
 
   String _giris = '';
   bool _mesgul = false;
@@ -151,14 +155,14 @@ class _HizliGirisEkraniState extends State<HizliGirisEkrani> {
         Navigator.pop(context);
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Hızlı Giriş')),
+        appBar: AppBar(toolbarHeight: 48, title: const Text('Hızlı Giriş')),
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                GirisGostergesi(giris: _giris, uyari: _uyari),
+                GirisGostergesi(giris: _giris, uyari: _uyari, boy: 56),
                 const SizedBox(height: 6),
                 TweenAnimationBuilder<double>(
                   key: ValueKey(_kayitSayisi),
@@ -185,7 +189,9 @@ class _HizliGirisEkraniState extends State<HizliGirisEkrani> {
                   child: LayoutBuilder(
                     builder: (context, sinir) {
                       final satir = (kartlar.length / 3).ceil();
-                      final boy = max(0.0, satir * (_dugmeBoyu + _aralik));
+                      final boy = satir * (_dugmeBoyu + _aralik);
+                      final kalan =
+                          sinir.maxHeight - _bosluk - 4 * _enAzTusBoyu;
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -199,25 +205,9 @@ class _HizliGirisEkraniState extends State<HizliGirisEkrani> {
                           ),
                           // Tuşlarla bankalar arasında basılmayan boşluk: "0"a
                           // uzanan parmak yarım tutarı kaydetmesin.
+                          const SizedBox(height: _bosluk),
                           SizedBox(
-                            height: 34,
-                            child: Center(
-                              child: FittedBox(
-                                child: Text(
-                                  soluk
-                                      ? 'Önce tutarı yaz'
-                                      : 'Dokununca kaydedilir',
-                                  key: const Key('yonlendirme'),
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          SizedBox(
-                            height: min(boy, sinir.maxHeight * 0.45),
+                            height: min(boy, max(_dugmeBoyu, kalan)),
                             child: GridView.builder(
                               padding: EdgeInsets.zero,
                               gridDelegate:
@@ -357,6 +347,8 @@ class _SonKutusu extends StatelessWidget {
   Widget build(BuildContext context) {
     final son = this.son;
     final geriAlinan = this.geriAlinan;
+    // Yeri boş durur; ilk kayıtta tuşlar kayıp parmağın altından kaçmasın.
+    if (son == null && geriAlinan == null) return const SizedBox(height: 56);
     final renk = son == null ? null : ustYazi(son.renk);
     return Container(
       height: 56,
@@ -374,9 +366,7 @@ class _SonKutusu extends StatelessWidget {
               child: Text(
                 son != null
                     ? '✓ ${son.ad} · ${paraBicimle(son.kurus)}'
-                    : geriAlinan != null
-                    ? '${paraBicimle(geriAlinan)} geri alındı'
-                    : 'Tutarı yaz, bankaya dokun',
+                    : '${paraBicimle(geriAlinan!)} geri alındı',
                 key: const Key('sonKayit'),
                 style: TextStyle(
                   fontSize: 20,
