@@ -203,6 +203,10 @@ bool tekrarNakitMi(
 }) =>
     kayitlar.any((n) => n.tutarKurus == tutarKurus && _azOnceMi(n.saat, simdi));
 
+/// Bir sıfır eksik ya da fazla yazılmış olabilecek tutar: 50 TL'nin altı ya da
+/// 10.000 TL ve üstü. Yalnızca sorulur, engellenmez.
+bool alisilmadikTutarMi(int kurus) => kurus < 5000 || kurus >= 1000000;
+
 class AylikOzet {
   const AylikOzet({
     required this.vardiyaSayisi,

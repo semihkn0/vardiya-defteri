@@ -350,4 +350,11 @@ void main() {
       expect(yeni.renk, isNot(0xFF1565C0));
     });
   });
+
+  test('alışılmadık tutar sınırları', () {
+    expect(alisilmadikTutarMi(4999), isTrue);
+    expect(alisilmadikTutarMi(5000), isFalse);
+    expect(alisilmadikTutarMi(999999), isFalse);
+    expect(alisilmadikTutarMi(1000000), isTrue);
+  });
 }

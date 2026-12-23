@@ -13,6 +13,7 @@ import '../widgets/tema.dart';
 import 'ayarlar_ekrani.dart';
 import 'fis_ekleme_ekrani.dart';
 import 'gecmis_ekrani.dart';
+import 'hizli_giris_ekrani.dart';
 import 'kapatma_ekrani.dart';
 import 'kart_detay_ekrani.dart';
 import 'kart_secim_ekrani.dart';
@@ -204,6 +205,17 @@ class _AcikVardiya extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () => _git(context, const HizliGirisEkrani()),
+              icon: const Icon(Icons.bolt),
+              label: const Text('Hızlı Giriş'),
+            ),
           ),
         ),
         Padding(

@@ -763,4 +763,133 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     expect(metin(tester, 'nakitToplami'), '1.400,00 TL');
   });
+
+  group('Hızlı Giriş', () {
+    Future<void> hizliAc(WidgetTester tester) async {
+      await ac(tester);
+      await tester.runAsync(() => defter.vardiyaBaslat(0));
+      await tester.pumpAndSettle();
+      await dokun(tester, find.text('Hızlı Giriş'));
+    }
+
+    testWidgets('tutar yazılıp bankaya dokununca kaydolur', (tester) async {
+      await hizliAc(tester);
+      await dokun(tester, find.text('1.000'));
+      expect(defter.acik!.fisler, isEmpty);
+      await dokun(tester, find.text('Paro'));
+      expect(defter.hesap!.kart(2).kurus, 100000);
+      expect(defter.hesap!.kart(1).adet, 0);
+      expect(metin(tester, 'giris'), '0 TL');
+      expect(metin(tester, 'sonKayit'), '✓ Paro · 1.000,00 TL');
+
+      await yaz(tester, '750,5');
+      await dokun(tester, find.text('Nakit'));
+      expect(defter.hesap!.alinanNakit.kurus, 75050);
+      expect(metin(tester, 'sonKayit'), '✓ Nakit · 750,50 TL');
+
+      // Geri Al yalnızca son kaydı siler.
+      await dokun(tester, find.text('Geri Al'));
+      expect(defter.acik!.nakitGirisleri, isEmpty);
+      expect(defter.acik!.fisler, hasLength(1));
+      expect(find.text('Geri Al'), findsNothing);
+    });
+
+    testWidgets('tutar yokken dokunmak ve çift dokunmak kaydetmez', (
+      tester,
+    ) async {
+      await hizliAc(tester);
+      await dokun(tester, find.text('Akbank'));
+      await dokun(tester, find.text('Nakit'));
+      expect(metin(tester, 'giris'), 'Önce tutarı yaz');
+      expect(defter.acik!.fisler, isEmpty);
+      expect(defter.acik!.nakitGirisleri, isEmpty);
+
+      await yaz(tester, '500');
+      await tester.tap(find.text('Akbank'));
+      await tester.tap(find.text('Akbank'));
+      await dokun(tester, find.text('Akbank'));
+      expect(defter.acik!.fisler, hasLength(1));
+      expect(metin(tester, 'giris'), '0 TL');
+    });
+
+    testWidgets('yanlış banka: geri al tutarı kutuya koyar', (tester) async {
+      await hizliAc(tester);
+      await yaz(tester, '1250,5');
+      await dokun(tester, find.text('Akbank'));
+      await dokun(tester, find.text('Geri Al'));
+      expect(defter.acik!.fisler, isEmpty);
+      expect(metin(tester, 'giris'), '1.250,50 TL');
+      await dokun(tester, find.text('Paro'));
+      expect(defter.acik!.fisler.single.kartId, 2);
+      expect(defter.acik!.fisler.single.tutarKurus, 125050);
+
+      // Yeni tutar yazılmaya başlandıysa üstüne yazılmaz.
+      await yaz(tester, '30');
+      await dokun(tester, find.text('Geri Al'));
+      expect(defter.acik!.fisler, isEmpty);
+      expect(metin(tester, 'giris'), '30 TL');
+    });
+
+    testWidgets('az önce girilen ve alışılmadık tutar sorulur', (tester) async {
+      await hizliAc(tester);
+      await dokun(tester, find.text('500'));
+      await dokun(tester, find.text('Akbank'));
+      await dokun(tester, find.text('500'));
+      await dokun(tester, find.text('Akbank'));
+      expect(find.textContaining('Bunu az önce girdin'), findsOneWidget);
+      await dokun(tester, find.text('Hayır'));
+      expect(defter.acik!.fisler, hasLength(1));
+      expect(metin(tester, 'giris'), '500 TL');
+      // Aynı tutar başka bankaya sorulmadan girer.
+      await dokun(tester, find.text('Paro'));
+      expect(defter.acik!.fisler, hasLength(2));
+
+      await yaz(tester, '10000');
+      await dokun(tester, find.text('Nakit'));
+      expect(find.textContaining('Alışılmadık bir tutar'), findsOneWidget);
+      await dokun(tester, find.text('Hayır'));
+      expect(defter.acik!.nakitGirisleri, isEmpty);
+      await dokun(tester, find.text('Nakit'));
+      await dokun(tester, find.text('Evet, ekle'));
+      expect(defter.hesap!.alinanNakit.kurus, 1000000);
+    });
+
+    testWidgets('kaydedilmemiş tutarla çıkarken sorar', (tester) async {
+      await hizliAc(tester);
+      await yaz(tester, '900');
+      for (final cikis in [find.byType(BackButton), find.text('Ana Sayfa')]) {
+        await dokun(tester, cikis);
+        expect(find.textContaining('Bu tutarı kaydetmedin'), findsOneWidget);
+        await dokun(tester, find.text('Kal'));
+        expect(metin(tester, 'giris'), '900 TL');
+      }
+      await dokun(tester, find.byType(BackButton));
+      await dokun(tester, find.text('Çık'));
+      expect(find.text('Vardiyayı Kapat'), findsOneWidget);
+      expect(defter.acik!.fisler, isEmpty);
+    });
+
+    testWidgets('çok kartla ve büyük yazıyla taşmaz, pasif kart çıkmaz', (
+      tester,
+    ) async {
+      await ac(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.runAsync(() async {
+        await defter.kartlariEkle(
+          kartlariHazirla([for (var i = 0; i < 15; i++) HazirKart('Kart $i')]),
+        );
+        await defter.kartGuncelle(defter.kart(1)!.kopyala(aktif: false));
+        await defter.vardiyaBaslat(0);
+      });
+      await tester.pumpAndSettle();
+      await dokun(tester, find.text('Hızlı Giriş'));
+      expect(find.text('Akbank'), findsNothing);
+      await yaz(tester, '99999999,99');
+      await dokun(tester, find.text('Kart 14'));
+      await dokun(tester, find.text('Evet, ekle'));
+      expect(defter.hesap!.kartToplamKurus, 9999999999);
+      expect(metin(tester, 'sonKayit'), '✓ Kart 14 · 99.999.999,99 TL');
+    });
+  });
 }
