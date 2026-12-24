@@ -8,6 +8,9 @@ import '../models/nakit.dart';
 import '../models/vardiya.dart';
 import '../models/vardiya_detayi.dart';
 
+/// Başlangıç ekranında gösterilen kapalı vardiya sayısı. Eskiler Geçmiş'tedir.
+const int sonVardiyaSayisi = 30;
+
 /// Kartları ve açık vardiyayı tutar. Her değişiklik önce veritabanına yazılır,
 /// ekran sonra veritabanından tazelenir.
 class DefterProvider extends ChangeNotifier {
@@ -21,6 +24,7 @@ class DefterProvider extends ChangeNotifier {
   List<Kart> _kartlar = const [];
   VardiyaDetayi? _acik;
   VardiyaHesabi? _hesap;
+  List<VardiyaDetayi> _sonVardiyalar = const [];
 
   bool get hazir => _hazir;
 
@@ -30,6 +34,10 @@ class DefterProvider extends ChangeNotifier {
   /// Açık vardiya yoksa null.
   VardiyaDetayi? get acik => _acik;
   VardiyaHesabi? get hesap => _hesap;
+
+  /// Başlangıç ekranındaki kapalı vardiyalar. Vardiya açıkken okunmaz, boştur;
+  /// fiş girişini yavaşlatmasın.
+  List<VardiyaDetayi> get sonVardiyalar => _sonVardiyalar;
 
   /// Ana ekranda görünecek kartlar. Pasif kartın bu vardiyada fişi varsa o da
   /// görünür; yoksa kutuların toplamı genel toplamı tutmazdı.
@@ -48,8 +56,12 @@ class DefterProvider extends ChangeNotifier {
   Future<void> yenile() async {
     final kartlar = await depo.kartlar();
     final acik = await depo.acikVardiya();
+    final son = acik == null
+        ? await depo.sonVardiyalar(sonVardiyaSayisi)
+        : const <VardiyaDetayi>[];
     _kartlar = kartlar;
     _acik = acik;
+    _sonVardiyalar = son;
     _hesap = acik == null ? null : vardiyaHesapla(acik);
     _hazir = true;
     notifyListeners();
@@ -119,6 +131,8 @@ class DefterProvider extends ChangeNotifier {
 
   Future<void> vardiyaKapat() =>
       _yaz(() => depo.vardiyaKapat(_vardiyaId, simdi()));
+
+  Future<void> vardiyaSil(int id) => _yaz(() => depo.vardiyaSil(id));
 
   Future<void> vardiyaYenidenAc(int id) => _yaz(() async {
     await depo.vardiyaYenidenAc(id);

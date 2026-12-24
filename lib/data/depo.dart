@@ -148,6 +148,27 @@ class Depo {
     );
   });
 
+  /// Kapalı vardiyayı bütün kayıtlarıyla birlikte siler. Geri alınamaz.
+  Future<void> vardiyaSil(int vardiyaId) => db.transaction((t) async {
+    final satirlar = await t.query(
+      'vardiya',
+      columns: ['durum'],
+      where: 'id = ?',
+      whereArgs: [vardiyaId],
+    );
+    if (satirlar.isNotEmpty && satirlar.first['durum'] == 'acik') {
+      throw const DefterHatasi('Açık vardiya silinemez. Önce kapat.');
+    }
+    for (final tablo in [
+      'fis',
+      for (final tur in NakitTuru.values) tur.tablo,
+      'nakit_sayim',
+    ]) {
+      await t.delete(tablo, where: 'vardiya_id = ?', whereArgs: [vardiyaId]);
+    }
+    await t.delete('vardiya', where: 'id = ?', whereArgs: [vardiyaId]);
+  });
+
   // --- Fişler ---
 
   Future<Fis> fisEkle({
@@ -293,6 +314,13 @@ class Depo {
         DateTime(ay.year, ay.month).millisecondsSinceEpoch,
         DateTime(ay.year, ay.month + 1).millisecondsSinceEpoch,
       ]);
+
+  /// En son başlayan [adet] kapalı vardiya, yeniden eskiye.
+  Future<List<VardiyaDetayi>> sonVardiyalar(int adet) => _detaylar(
+    "id IN (SELECT id FROM vardiya WHERE durum = 'kapali' "
+    'ORDER BY baslangic DESC, id DESC LIMIT ?)',
+    [adet],
+  );
 
   Future<List<VardiyaDetayi>> _detaylar(
     String kosul,

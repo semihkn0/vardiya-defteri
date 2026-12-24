@@ -26,7 +26,7 @@ Resimlerdeki kayıtlar örnektir.
 4. Kasaya para verince **Özet > Kasaya Teslim**.
 5. Vardiya bitince **Özet > Vardiyayı Kapat**'a dokunup onayla. Vardiyanın özeti açılır.
 
-Kapanan vardiyalar ve aylık toplamlar **Geçmiş**'tedir. Kapalı vardiya oradan paylaşılabilir ya da düzeltmek için yeniden açılabilir.
+Vardiya açık değilken başlangıç ekranında son 30 vardiya durur: dokununca özeti açılır, çöp kutusuyla onay alınıp bütün kayıtlarıyla kalıcı olarak silinir. Bütün vardiyalar ve aylık toplamlar **Geçmiş**'tedir. Kapalı vardiya oradan paylaşılabilir ya da düzeltmek için yeniden açılabilir.
 
 ### Yanlış girişe karşı
 

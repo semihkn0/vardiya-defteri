@@ -795,6 +795,49 @@ void main() {
     );
   });
 
+  testWidgets('başlangıç ekranında son vardiyalar açılır ve silinir', (
+    tester,
+  ) async {
+    await ac(tester);
+    expect(find.text('Son vardiyalar'), findsNothing);
+    await tester.runAsync(() async {
+      for (final (gun, kurus) in [(21, 100000), (22, 250050)]) {
+        saat = DateTime(2026, 12, gun, 8);
+        await defter.vardiyaBaslat(0);
+        await defter.fisEkle(1, kurus);
+        saat = DateTime(2026, 12, gun, 16);
+        await defter.vardiyaKapat();
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Son vardiyalar'), findsOneWidget);
+    // En yenisi üstte.
+    expect(
+      tester.getTopLeft(find.text('Tahsilat: 2.500,50 TL')).dy,
+      lessThan(tester.getTopLeft(find.text('Tahsilat: 1.000,00 TL')).dy),
+    );
+
+    await dokun(tester, find.text('Tahsilat: 2.500,50 TL'));
+    expect(find.text('Vardiya Detayı'), findsOneWidget);
+    await dokun(tester, find.byType(BackButton));
+
+    final cop = find.byTooltip('Vardiyayı sil');
+    await dokun(tester, cop.first);
+    expect(find.textContaining('22.12.2026 08:00'), findsNWidgets(2));
+    expect(find.textContaining('geri getirilemez'), findsOneWidget);
+    await dokun(tester, find.text('Vazgeç'));
+    expect(defter.sonVardiyalar, hasLength(2));
+
+    await dokun(tester, cop.first);
+    await dokun(tester, find.text('Sil'));
+    expect(find.text('Tahsilat: 2.500,50 TL'), findsNothing);
+    expect(find.text('Tahsilat: 1.000,00 TL'), findsOneWidget);
+    await dokun(tester, cop);
+    await dokun(tester, find.text('Sil'));
+    expect(find.text('Son vardiyalar'), findsNothing);
+    expect(find.text('Açık vardiya yok'), findsOneWidget);
+  });
+
   testWidgets('vardiya kapanınca geri dönüş Vardiya Başlat ekranınadır', (
     tester,
   ) async {

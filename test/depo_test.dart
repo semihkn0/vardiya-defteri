@@ -107,6 +107,53 @@ void main() {
     },
   );
 
+  test('vardiya bütün kayıtlarıyla silinir, ötekilere dokunulmaz', () async {
+    Future<int> dolu() async {
+      final id = await baslat();
+      await depo.fisEkle(vardiyaId: id, kartId: 1, tutarKurus: 1, saat: aksam);
+      for (final tur in NakitTuru.values) {
+        await depo.nakitEkle(tur, vardiyaId: id, tutarKurus: 2, saat: aksam);
+      }
+      await depo.sayimAdediKaydet(id, paraBirimleri.first, 3);
+      return id;
+    }
+
+    const tablolar = ['fis', 'nakit_giris', 'nakit_teslim', 'nakit_sayim'];
+    Future<List<Object?>> kalan(int id) async => [
+      await depo.db.query('vardiya', where: 'id = ?', whereArgs: [id]),
+      for (final t in tablolar)
+        await depo.db.query(t, where: 'vardiya_id = ?', whereArgs: [id]),
+    ];
+
+    final ilk = await dolu();
+    await depo.vardiyaKapat(ilk, aksam);
+    final ikinci = await dolu();
+    // Açık vardiya silinemez.
+    await expectLater(depo.vardiyaSil(ikinci), throwsA(isA<DefterHatasi>()));
+    await depo.vardiyaKapat(ikinci, aksam);
+    final once = await kalan(ilk);
+    expect(once, everyElement(hasLength(1)));
+
+    await depo.vardiyaSil(ikinci);
+    expect(await kalan(ikinci), everyElement(isEmpty));
+    expect(await kalan(ilk), once);
+    expect(await depo.kartlar(), isNotEmpty);
+  });
+
+  test('son vardiyalar: yalnızca kapalılar, yeniden eskiye', () async {
+    final idler = <int>[];
+    for (var gun = 1; gun <= 4; gun++) {
+      final id = await depo.vardiyaBaslat(
+        zaman: DateTime(2026, 12, gun),
+        baslangicBozukKurus: 0,
+      );
+      if (gun < 4) await depo.vardiyaKapat(id, DateTime(2026, 12, gun, 8));
+      idler.add(id);
+    }
+    final son = await depo.sonVardiyalar(2);
+    expect([for (final d in son) d.vardiya.id], [idler[2], idler[1]]);
+  });
+
   test('başka vardiya açıkken eski vardiya yeniden açılamaz', () async {
     final eski = await baslat();
     await depo.sayimToplamiKaydet(eski, 0);
