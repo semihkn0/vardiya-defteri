@@ -31,17 +31,18 @@ String vardiyaOzetMetni(VardiyaDetayi detay, List<Kart> kartlar) {
     if (h.alinanNakit.adet > 0)
       'Alınan nakit: ${h.alinanNakit.adet} satış, '
           '${paraBicimle(h.alinanNakit.kurus)}',
-    if (h.sayilanNakitKurus != null)
+    if (!h.sade && h.sayilanNakitKurus != null)
       'Sayılan nakit: ${paraBicimle(h.sayilanNakitKurus!)}',
     'Ara teslim: ${paraBicimle(h.teslimKurus)}',
-    'Başlangıç bozuk para: ${paraBicimle(h.baslangicBozukKurus)}',
+    if (h.baslangicBozukKurus != 0)
+      'Başlangıç bozuk para: ${paraBicimle(h.baslangicBozukKurus)}',
     if (h.netNakitKurus != null) 'Net nakit: ${paraBicimle(h.netNakitKurus!)}',
     '',
     if (h.tahsilatKurus != null)
       'Toplam tahsilat: ${paraBicimle(h.tahsilatKurus!)}',
     if (h.pompaSatisKurus != null)
       'Pompa satışı: ${paraBicimle(h.pompaSatisKurus!)}',
-    'SONUÇ: ${sonucYazisi(h.durum, h.farkKurus)}',
+    if (h.farkKurus != null) 'SONUÇ: ${sonucYazisi(h.durum, h.farkKurus)}',
     if (v.not != null) ...['', 'Not: ${v.not}'],
   ];
   return satirlar.join('\n');

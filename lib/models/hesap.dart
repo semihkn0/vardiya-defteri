@@ -1,6 +1,8 @@
 /// Vardiya hesapları. Arayüzden ve veritabanından bağımsız saf fonksiyonlar.
 library;
 
+import 'dart:math';
+
 import 'fis.dart';
 import 'nakit.dart';
 import 'vardiya.dart';
@@ -105,6 +107,14 @@ class VardiyaHesabi {
   final SonucDurumu durum;
 
   KartToplami kart(int kartId) => kartlar[kartId] ?? KartToplami.bos;
+
+  /// Bozuk para, pompa satışı ya da farklı çıkan sayım yalnızca eski sürümde
+  /// kapatılmış vardiyalarda bulunur; onların dökümü ayrıntılı gösterilir.
+  bool get sade =>
+      baslangicBozukKurus == 0 &&
+      pompaSatisKurus == null &&
+      (kayitliSayimKurus == null ||
+          kayitliSayimKurus == max(beklenenNakitKurus, 0));
 }
 
 VardiyaHesabi vardiyaHesapla(VardiyaDetayi detay) {

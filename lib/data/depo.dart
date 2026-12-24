@@ -1,6 +1,9 @@
+import 'dart:math';
+
 import 'package:sqflite/sqflite.dart';
 
 import '../models/fis.dart';
+import '../models/hesap.dart';
 import '../models/kart.dart';
 import '../models/nakit.dart';
 import '../models/vardiya.dart';
@@ -103,16 +106,25 @@ class Depo {
       _acikVardiyayiGuncelle(vardiyaId, {'not_metni': _notTemizle(not)});
 
   /// Yeniden açılıp tekrar kapatılan vardiyada ilk bitiş saati korunur.
+  ///
+  /// Nakit sayılmaz: geçerli bir sayım yoksa girilenlere göre elde olması
+  /// gereken nakit yazılır. Eski sürümde yapılmış geçerli sayıma dokunulmaz.
   Future<void> vardiyaKapat(int vardiyaId, DateTime zaman) =>
       db.transaction((t) async {
         final satir = await _acikVardiya(t, vardiyaId);
-        if (satir['sayim_yontemi'] == null) {
-          throw const DefterHatasi('Vardiyayı kapatmadan önce nakiti say.');
-        }
-        if (satir['sayim_bekliyor'] == 1) {
-          throw const DefterHatasi(
-            'Sayımdan sonra nakit değişti. Vardiyayı kapatmadan önce nakiti '
-            'yeniden onayla.',
+        if (satir['sayim_yontemi'] == null || satir['sayim_bekliyor'] == 1) {
+          await _yontemeGec(t, vardiyaId, SayimYontemi.toplam);
+          final beklenen = beklenenNakit(
+            baslangicBozukKurus: satir['baslangic_bozuk_kurus'] as int,
+            alinanKurus: await _nakitToplami(t, NakitTuru.giris, vardiyaId),
+            teslimKurus: await _nakitToplami(t, NakitTuru.teslim, vardiyaId),
+          );
+          await t.update(
+            'vardiya',
+            // Elde eksi nakit olamaz; teslimler satışlardan fazlaysa 0 yazılır.
+            {'sayilan_toplam_kurus': max(beklenen, 0), 'sayim_bekliyor': 0},
+            where: 'id = ?',
+            whereArgs: [vardiyaId],
           );
         }
         await t.update(
@@ -399,6 +411,16 @@ class Depo {
       where: 'id = ?',
       whereArgs: [vardiyaId],
     );
+  }
+
+  Future<int> _nakitToplami(Transaction t, NakitTuru tur, int vardiyaId) async {
+    final satirlar = await t.query(
+      tur.tablo,
+      columns: ['tutar_kurus'],
+      where: 'vardiya_id = ?',
+      whereArgs: [vardiyaId],
+    );
+    return satirlar.fold<int>(0, (t, s) => t + (s['tutar_kurus']! as int));
   }
 
   /// Kapalı vardiyaya yazılmasını engeller.

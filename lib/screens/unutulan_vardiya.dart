@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/zaman.dart';
 import '../providers/defter_provider.dart';
 import '../widgets/diyaloglar.dart';
-import 'kapatma_ekrani.dart';
+import 'vardiya_kapat.dart';
 
 /// Ana sayfa görünür olduğunda uzun süredir açık kalmış vardiyayı sorar.
 ///
@@ -76,10 +76,7 @@ class _UnutulanVardiyaDenetimiState extends State<UnutulanVardiyaDenetimi> {
       );
       await defter.uzunVardiyaSoruldu(vardiya.id);
       if (kapat && mounted) {
-        await Navigator.push<void>(
-          context,
-          MaterialPageRoute(builder: (_) => const KapatmaEkrani()),
-        );
+        await vardiyayiKapat(context, sor: false);
       }
     } finally {
       _mesgul = false;

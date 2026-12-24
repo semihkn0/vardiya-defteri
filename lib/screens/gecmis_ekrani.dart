@@ -140,8 +140,10 @@ class _VardiyaListesi extends StatelessWidget {
                       ? 'Kart: ${paraBicimle(hesap.kartToplamKurus)}'
                       : 'Tahsilat: ${paraBicimle(hesap.tahsilatKurus!)}',
                 ),
-                const SizedBox(height: 6),
-                if (!v.acik) _SonucEtiketi(hesap),
+                if (!v.acik && hesap.farkKurus != null) ...[
+                  const SizedBox(height: 6),
+                  _SonucEtiketi(hesap),
+                ],
               ],
             ),
           ),
@@ -209,25 +211,28 @@ class _AylikOzetSayfasi extends StatelessWidget {
         const Divider(),
         TutarSatiri('Net nakit', ozet.nakitKurus, kalin: true),
         TutarSatiri('Toplam tahsilat', ozet.tahsilatKurus, kalin: true),
-        const BolumBasligi('Açık / Fazla'),
-        TutarSatiri('Toplam açık', ozet.acikKurus),
-        TutarSatiri('Toplam fazla', ozet.fazlaKurus),
-        const Divider(),
-        TutarSatiri(
-          ozet.netFarkKurus < 0
-              ? 'Net açık'
-              : ozet.netFarkKurus > 0
-              ? 'Net fazla'
-              : 'Net fark',
-          ozet.netFarkKurus.abs(),
-          kalin: true,
-        ),
-        if (ozet.farksizVardiya > 0)
-          Text(
-            'Pompa satışı girilmeyen ${ozet.farksizVardiya} vardiya açık/fazla '
-            'hesabına katılmadı.',
-            style: bilgi,
+        // Pompa satışı yalnızca eski sürümde kapatılan vardiyalarda vardır.
+        if (ozet.farksizVardiya < ozet.vardiyaSayisi) ...[
+          const BolumBasligi('Açık / Fazla'),
+          TutarSatiri('Toplam açık', ozet.acikKurus),
+          TutarSatiri('Toplam fazla', ozet.fazlaKurus),
+          const Divider(),
+          TutarSatiri(
+            ozet.netFarkKurus < 0
+                ? 'Net açık'
+                : ozet.netFarkKurus > 0
+                ? 'Net fazla'
+                : 'Net fark',
+            ozet.netFarkKurus.abs(),
+            kalin: true,
           ),
+          if (ozet.farksizVardiya > 0)
+            Text(
+              'Pompa satışı girilmeyen ${ozet.farksizVardiya} vardiya '
+              'açık/fazla hesabına katılmadı.',
+              style: bilgi,
+            ),
+        ],
       ],
     );
   }

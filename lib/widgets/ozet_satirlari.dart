@@ -159,47 +159,48 @@ class SonucKutusu extends StatelessWidget {
   }
 }
 
-/// Girilen nakitlere göre elde ne kadar olması gerektiği.
-class BeklenenNakitDokumu extends StatelessWidget {
-  const BeklenenNakitDokumu(this.hesap, {super.key});
-
-  final VardiyaHesabi hesap;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      TutarSatiri('Başlangıç bozuk para', hesap.baslangicBozukKurus),
-      TutarSatiri('+ Alınan nakit', hesap.alinanNakit.kurus),
-      TutarSatiri('− Kasaya teslim', hesap.teslimKurus),
-      const Divider(),
-      TutarSatiri(
-        'Elinde olması gereken',
-        hesap.beklenenNakitKurus,
-        key: const Key('beklenenNakit'),
-        kalin: true,
-      ),
-    ],
-  );
-}
-
-/// Nakit, tahsilat ve pompa satışı dökümü.
+/// Kart, nakit ve toplam tahsilat dökümü.
 class HesapDokumu extends StatelessWidget {
   const HesapDokumu(this.hesap, {super.key});
 
   final VardiyaHesabi hesap;
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) => hesap.sade ? _sade() : _ayrintili();
+
+  Widget _sade() {
+    // Açık vardiyada nakit, o ana kadar girilen satışlardır.
+    final nakit = hesap.netNakitKurus ?? hesap.alinanNakit.kurus;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TutarSatiri('Kart fişleri', hesap.kartToplamKurus),
+        TutarSatiri('Net nakit', nakit),
+        if (hesap.beklenenNakitKurus < 0)
+          const Text(eksikNakitYazisi, style: TextStyle(fontSize: 16)),
+        const Divider(),
+        TutarSatiri(
+          'Toplam tahsilat',
+          hesap.tahsilatKurus ?? hesap.kartToplamKurus + nakit,
+          kalin: true,
+        ),
+      ],
+    );
+  }
+
+  Widget _ayrintili() => Column(
     children: [
       TutarSatiri('Sayılan nakit', hesap.sayilanNakitKurus),
       TutarSatiri('+ Ara teslimler', hesap.teslimKurus),
-      TutarSatiri('− Başlangıç bozuk para', hesap.baslangicBozukKurus),
+      if (hesap.baslangicBozukKurus != 0)
+        TutarSatiri('− Başlangıç bozuk para', hesap.baslangicBozukKurus),
       const Divider(),
       TutarSatiri('Net nakit', hesap.netNakitKurus, kalin: true),
       TutarSatiri('+ Kart fişleri', hesap.kartToplamKurus),
       const Divider(),
       TutarSatiri('Toplam tahsilat', hesap.tahsilatKurus, kalin: true),
-      TutarSatiri('Pompa satışı', hesap.pompaSatisKurus, kalin: true),
+      if (hesap.pompaSatisKurus != null)
+        TutarSatiri('Pompa satışı', hesap.pompaSatisKurus, kalin: true),
     ],
   );
 }

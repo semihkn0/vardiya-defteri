@@ -88,11 +88,6 @@ void main() {
     'kapalı vardiya salt okunur; yeniden açılınca ilk bitiş korunur',
     () async {
       final id = await baslat();
-      await expectLater(
-        depo.vardiyaKapat(id, aksam),
-        throwsA(isA<DefterHatasi>()),
-      );
-      await depo.sayimToplamiKaydet(id, 0);
       final bitis = DateTime(2027, 1, 1, 6);
       await depo.vardiyaKapat(id, bitis);
 
@@ -239,17 +234,13 @@ void main() {
       final h = vardiyaHesapla(detay);
       expect(h.durum, SonucDurumu.nakitSayilmadi);
       expect(h.farkKurus, isNull);
-      await expectLater(
-        depo.vardiyaKapat(id, aksam),
-        throwsA(
-          isA<DefterHatasi>().having(
-            (e) => e.mesaj,
-            'mesaj',
-            contains('yeniden onayla'),
-          ),
-        ),
-      );
-      expect((await oku()).vardiya.acik, isTrue);
+    }
+
+    /// Kapatınca eski sayım değil, girilen nakitlere göre kalan yazılır.
+    Future<void> kapaninca(int kalan) async {
+      await depo.vardiyaKapat(id, aksam);
+      final h = vardiyaHesapla(await oku());
+      expect(h.sayilanNakitKurus, kalan);
     }
 
     for (final tur in NakitTuru.values) {
@@ -264,16 +255,20 @@ void main() {
           saat: aksam,
         );
         await onayIster();
+        await kapaninca(tur == NakitTuru.giris ? 600000 : 200000);
       });
 
       test('${tur.name} düzenlenince onay ister', () async {
         await depo.nakitGuncelle(kayit(await oku()), tutarKurus: 300000);
         await onayIster();
+        await kapaninca(200000);
       });
 
       test('${tur.name} silinince onay ister', () async {
         await depo.nakitSil(kayit(await oku()));
         await onayIster();
+        // Satış silinince teslim satıştan fazla kalır; elde eksi nakit olmaz.
+        await kapaninca(tur == NakitTuru.giris ? 0 : 500000);
       });
     }
 
@@ -282,6 +277,14 @@ void main() {
       expect((await oku()).vardiya.sayimBekliyor, isFalse);
       await depo.baslangicBozukKaydet(id, 50000);
       await onayIster();
+      await kapaninca(450000);
+      expect(vardiyaHesapla(await oku()).netNakitKurus, 500000);
+    });
+
+    test('eski sürümde yapılmış geçerli sayım kapatınca değişmez', () async {
+      await depo.sayimAdediKaydet(id, ikiYuz, 19);
+      await kapaninca(380000);
+      expect(vardiyaHesapla(await oku()).farkKurus, -20000);
     });
 
     test('kapatılıp yeniden açılan vardiyada da onay ister', () async {

@@ -95,8 +95,10 @@ class _VardiyaDetayEkraniState extends State<VardiyaDetayEkrani> {
                 ),
               ),
               const SizedBox(height: 10),
-              SonucKutusu(hesap),
-              const SizedBox(height: 10),
+              if (hesap.farkKurus != null) ...[
+                SonucKutusu(hesap),
+                const SizedBox(height: 10),
+              ],
               HesapDokumu(hesap),
               if (v.not != null) ...[
                 const BolumBasligi('Not'),

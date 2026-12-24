@@ -1,6 +1,6 @@
 # Vardiya Defteri
 
-Benzin istasyonunda çalışan bir pompacının vardiya boyunca kart fişlerini ve nakiti takip etmesi, vardiya sonunda pompa satışıyla karşılaştırması için yapılmış Android uygulaması.
+Benzin istasyonunda çalışan bir pompacının vardiya boyunca kart fişlerini ve nakiti takip etmesi, vardiya sonunda toplamları görmesi için yapılmış Android uygulaması.
 
 - Tek kullanıcılı ve tamamen çevrimdışıdır. İnternet izni yoktur.
 - Kayıtlar yalnızca telefonda durur ve yedeği yoktur. Telefon kaybolursa, değişirse ya da uygulama silinirse kayıtlar geri getirilemez.
@@ -12,19 +12,19 @@ Benzin istasyonunda çalışan bir pompacının vardiya boyunca kart fişlerini 
 |:---:|:---:|:---:|:---:|
 | <img src="docs/ekran/giris.png" width="200" alt="Giriş (ana sayfa)"> | <img src="docs/ekran/ozet.png" width="200" alt="Özet"> | <img src="docs/ekran/fisler.png" width="200" alt="Tüm Fişler"> | <img src="docs/ekran/giris_koyu.png" width="200" alt="Koyu ekran"> |
 
-| Kapatma: fişler | Kapatma: nakit | Kapatma: sonuç | Aylık özet |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/ekran/kapatma.png" width="200" alt="Kapatma: fişler"> | <img src="docs/ekran/nakit.png" width="200" alt="Kapatma: nakit"> | <img src="docs/ekran/sonuc.png" width="200" alt="Kapatma: sonuç"> | <img src="docs/ekran/aylik.png" width="200" alt="Aylık özet"> |
+| Kapanan vardiyanın özeti | Aylık özet |
+|:---:|:---:|
+| <img src="docs/ekran/kapanis.png" width="200" alt="Kapanan vardiyanın özeti"> | <img src="docs/ekran/aylik.png" width="200" alt="Aylık özet"> |
 
 Resimlerdeki kayıtlar örnektir.
 
 ## Nasıl kullanılır?
 
-1. **Vardiya Başlat**'a dokun, başlangıçtaki bozuk parayı yaz.
+1. **Vardiya Başlat**'a dokun.
 2. Her satışta önce tutarı yaz, sonra fişin çıktığı bankaya ya da **Nakit**'e dokun. Ayrı bir kaydet düğmesi yoktur; son kayıt üstte bankasının renginde görünür.
 3. Yanlış basarsan **Geri Al**: kayıt silinir, tutar kutuya geri gelir. Daha eski kayıtlar **Özet > Tüm Fişler** listesinden kalemle düzeltilir.
 4. Kasaya para verince **Özet > Kasaya Teslim**.
-5. Vardiya bitince **Özet > Vardiyayı Kapat**: fişleri karşılaştır, nakiti onayla ya da say, pompa satışını yaz.
+5. Vardiya bitince **Özet > Vardiyayı Kapat**'a dokunup onayla. Vardiyanın özeti açılır.
 
 Kapanan vardiyalar ve aylık toplamlar **Geçmiş**'tedir. Kapalı vardiya oradan paylaşılabilir ya da düzeltmek için yeniden açılabilir.
 
@@ -63,14 +63,14 @@ Uygulama telefonun temasına uyar. Özet ekranının üstündeki ay/güneş dü�
 ## Hesap nasıl yapılıyor?
 
 ```
-net nakit       = sayılan nakit + ara teslimler - başlangıç bozuk parası
+net nakit       = girilen nakit satışlar
 toplam tahsilat = net nakit + tüm kart fişleri
-fark            = toplam tahsilat - pompa satış toplamı
+elinde olmalı   = nakit satışlar - kasaya teslimler
 ```
 
-Nakit satışlar vardiya boyunca ana sayfadaki **Nakit** düğmesiyle tek tek girilir. Uygulama elde olması gereken nakiti (bozuk para + alınan − teslim) gösterir; kapatırken tutuyorsa tek dokunuşla onaylanır, tutmuyorsa sayılır. Hesapta her zaman sayılan nakit esas alınır.
+Nakit satışlar vardiya boyunca ana sayfadaki **Nakit** düğmesiyle tek tek girilir. Kapatırken nakit sayılmaz ve sorulmaz, girilenler doğru kabul edilir; girilmeyen satış toplamda da görünmez. Kasaya teslim nakit satışlardan fazlaysa net nakit teslim kadar yazılır ve "Nakit satışlar eksik girilmiş" denir.
 
-Fark eksiyse **AÇIK**, artıysa **FAZLA**, sıfırsa **TAM** yazar. Pompa satışı girilmediyse ya da 0 yazıldıysa fark hesaplanmaz.
+Eski sürümde kapatılan vardiyalar başlangıç bozuk parası, sayılan nakit, pompa satışı ve **AÇIK / FAZLA / TAM** sonucuyla olduğu gibi görünür.
 
 Aylık özette vardiya, başladığı aya yazılır; ayın son gecesi başlayan vardiya bölünmez.
 

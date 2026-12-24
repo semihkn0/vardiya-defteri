@@ -20,9 +20,7 @@ Future<TutarSonucu?> tutarSor(
   BuildContext context, {
   required String baslik,
   required String onay,
-  String? aciklama,
   int? baslangicKurus,
-  bool sifirOlabilir = false,
   bool notSorulsun = false,
   String? not,
   List<Kart> kartlar = const [],
@@ -33,9 +31,7 @@ Future<TutarSonucu?> tutarSor(
     builder: (_) => _TutarEkrani(
       baslik: baslik,
       onay: onay,
-      aciklama: aciklama,
       baslangicKurus: baslangicKurus,
-      sifirOlabilir: sifirOlabilir,
       notSorulsun: notSorulsun,
       not: not,
       kartlar: kartlar,
@@ -48,9 +44,7 @@ class _TutarEkrani extends StatefulWidget {
   const _TutarEkrani({
     required this.baslik,
     required this.onay,
-    required this.aciklama,
     required this.baslangicKurus,
-    required this.sifirOlabilir,
     required this.notSorulsun,
     required this.not,
     required this.kartlar,
@@ -59,9 +53,7 @@ class _TutarEkrani extends StatefulWidget {
 
   final String baslik;
   final String onay;
-  final String? aciklama;
   final int? baslangicKurus;
-  final bool sifirOlabilir;
   final bool notSorulsun;
   final String? not;
 
@@ -94,7 +86,7 @@ class _TutarEkraniState extends State<_TutarEkrani> {
 
   void _tamam() {
     final kurus = _giris.isEmpty ? 0 : paraAyristir(_giris);
-    if (kurus == null || (kurus == 0 && !widget.sifirOlabilir)) {
+    if (kurus == null || kurus == 0) {
       HapticFeedback.heavyImpact();
       setState(() {
         _giris = '';
@@ -129,14 +121,6 @@ class _TutarEkraniState extends State<_TutarEkrani> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (widget.aciklama != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  widget.aciklama!,
-                  style: const TextStyle(fontSize: 18),
-                ),
-              ),
             if (widget.kartlar.isNotEmpty)
               DropdownButton<int>(
                 value: _kartId,

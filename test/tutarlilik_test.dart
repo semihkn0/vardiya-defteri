@@ -66,15 +66,20 @@ void main() {
       )
       .data!;
 
-  void dokum(WidgetTester tester, String pompa, String sonuc) {
+  void dokum(WidgetTester tester, String? pompa, String? sonuc) {
     expect(satir(tester, 'Sayılan nakit'), '1.600,00 TL');
     expect(satir(tester, '+ Ara teslimler'), '2.000,00 TL');
     expect(satir(tester, '− Başlangıç bozuk para'), '500,00 TL');
     expect(satir(tester, 'Net nakit'), '3.100,00 TL');
     expect(satir(tester, '+ Kart fişleri'), '1.750,25 TL');
     expect(satir(tester, 'Toplam tahsilat'), '4.850,25 TL');
-    expect(satir(tester, 'Pompa satışı'), pompa);
-    expect(find.text(sonuc), findsOneWidget);
+    if (sonuc == null) {
+      expect(find.textContaining('Pompa'), findsNothing);
+      expect(find.byType(SonucKutusu), findsNothing);
+    } else {
+      expect(satir(tester, 'Pompa satışı'), pompa);
+      expect(find.text(sonuc), findsOneWidget);
+    }
   }
 
   // kart 1000,50+499,50+250,25=1750,25; nakit satış 3000+100=3100
@@ -86,9 +91,11 @@ void main() {
     // 4850,25-4800,20=50,05
     (4800_20, '4.800,20 TL', '50,05 TL FAZLA', '0,00', '50,05', '50,05'),
     (4850_25, '4.850,25 TL', 'TAM', '0,00', '0,00', '0,00'),
-    (null, '–', 'Pompa satışı girilmedi', '0,00', '0,00', '0,00'),
+    (null, null, null, '', '', ''),
   ]) {
-    testWidgets('bütün ekranlar aynı tutarı gösterir: $sonuc', (tester) async {
+    testWidgets('bütün ekranlar aynı tutarı gösterir: ${sonuc ?? 'pompasız'}', (
+      tester,
+    ) async {
       await ac(tester);
       await tester.runAsync(() async {
         await defter.vardiyaBaslat(500_00);
@@ -113,17 +120,6 @@ void main() {
       expect(metin('nakitToplami'), '3.100,00 TL');
       expect(find.text('Kasaya teslim: 2.000,00 TL'), findsOneWidget);
 
-      // Kapatma adımları ve sonuç ekranı
-      await dokun(tester, find.text('Vardiyayı Kapat'));
-      expect(satir(tester, 'Kart toplamı (3 fiş)'), '1.750,25 TL');
-      await dokun(tester, find.text('İleri'));
-      await dokun(tester, find.text('Devam et'));
-      expect(metin('nakitSorusu'), '1.600,00 TL');
-      await dokun(tester, find.text('Evet, tutuyor'));
-      await dokun(tester, find.byType(FilledButton).last);
-      expect(find.textContaining('4/4'), findsOneWidget);
-      dokum(tester, pompaYazisi, sonuc);
-
       // Vardiya detayı
       await dokun(tester, find.text('Vardiyayı Kapat'));
       await dokun(
@@ -145,7 +141,9 @@ void main() {
         });
       addTearDown(() => haberci.setMockMethodCallHandler(kanal, null));
       await dokun(tester, find.text('Özeti Paylaş'));
-      expect(paylasilan!.split('\n').skip(2).join('\n'), '''
+      expect(
+        paylasilan!.split('\n').skip(2).join('\n'),
+        '''
 
 KARTLAR
 Akbank: 2 fiş, 1.500,00 TL
@@ -159,14 +157,14 @@ Ara teslim: 2.000,00 TL
 Başlangıç bozuk para: 500,00 TL
 Net nakit: 3.100,00 TL
 
-Toplam tahsilat: 4.850,25 TL
-${pompa == null ? '' : 'Pompa satışı: $pompaYazisi\n'}SONUÇ: $sonuc''');
+Toplam tahsilat: 4.850,25 TL${sonuc == null ? '' : '\nPompa satışı: $pompaYazisi\nSONUÇ: $sonuc'}''',
+      );
 
       // Geçmiş ve aylık özet
       await dokun(tester, find.byType(BackButton));
       await dokun(tester, find.byTooltip('Geçmiş'));
       expect(find.text('Tahsilat: 4.850,25 TL'), findsOneWidget);
-      expect(find.text(sonuc), findsOneWidget);
+      if (sonuc != null) expect(find.text(sonuc), findsOneWidget);
       await dokun(tester, find.text('Aylık Özet'));
       expect(find.text('1 kapalı vardiya'), findsOneWidget);
       expect(satir(tester, 'Akbank (2 fiş)'), '1.500,00 TL');
@@ -174,6 +172,11 @@ ${pompa == null ? '' : 'Pompa satışı: $pompaYazisi\n'}SONUÇ: $sonuc''');
       expect(satir(tester, 'Kart toplamı'), '1.750,25 TL');
       expect(satir(tester, 'Net nakit'), '3.100,00 TL');
       expect(satir(tester, 'Toplam tahsilat'), '4.850,25 TL');
+      if (sonuc == null) {
+        expect(find.text('Açık / Fazla'), findsNothing);
+        expect(find.textContaining('Pompa'), findsNothing);
+        return;
+      }
       expect(satir(tester, 'Toplam açık'), '$acik TL');
       expect(satir(tester, 'Toplam fazla'), '$fazla TL');
       final netAdi = sonuc.endsWith('AÇIK')
@@ -182,64 +185,7 @@ ${pompa == null ? '' : 'Pompa satışı: $pompaYazisi\n'}SONUÇ: $sonuc''');
           ? 'Net fazla'
           : 'Net fark';
       expect(satir(tester, netAdi), '$net TL');
-      expect(
-        find.textContaining('Pompa satışı girilmeyen 1 vardiya'),
-        pompa == null ? findsOneWidget : findsNothing,
-      );
+      expect(find.textContaining('Pompa satışı girilmeyen'), findsNothing);
     });
   }
-
-  testWidgets('her banknot ve madeni para düğmesi kendi değerini ekler', (
-    tester,
-  ) async {
-    await ac(tester);
-    await tester.runAsync(() => defter.vardiyaBaslat(0));
-    await tester.pumpAndSettle();
-    await dokun(tester, find.text('Özet'));
-    await dokun(tester, find.text('Vardiyayı Kapat'));
-    await dokun(tester, find.text('İleri'));
-    for (final (dugme, toplam) in [
-      ('200 TL banknot', '200,00 TL'),
-      ('100 TL banknot', '300,00 TL'),
-      ('50 TL banknot', '350,00 TL'),
-      ('20 TL banknot', '370,00 TL'),
-      ('10 TL banknot', '380,00 TL'),
-      ('5 TL banknot', '385,00 TL'),
-      ('5 TL madeni', '390,00 TL'),
-      ('1 TL madeni', '391,00 TL'),
-      ('50 kr madeni', '391,50 TL'),
-      ('25 kr madeni', '391,75 TL'),
-    ]) {
-      await dokun(tester, find.byTooltip('$dugme artır'));
-      expect(satir(tester, 'Sayılan nakit'), toplam, reason: dugme);
-    }
-  });
-
-  testWidgets('eski adetlere dönülünce ekran onaysız ilerlemez', (
-    tester,
-  ) async {
-    await ac(tester);
-    await tester.runAsync(() async {
-      await defter.vardiyaBaslat(0);
-      await defter.nakitEkle(NakitTuru.giris, 5000_00);
-      // 25 x 200 = 5.000 sayıldı, sonra 2.000 teslim edildi.
-      await defter.sayimAdediKaydet(paraBirimleri[0], 25);
-      await defter.nakitEkle(NakitTuru.teslim, 2000_00);
-    });
-    await tester.pumpAndSettle();
-    await dokun(tester, find.text('Özet'));
-    await dokun(tester, find.text('Vardiyayı Kapat'));
-    await dokun(tester, find.text('İleri'));
-    await dokun(tester, find.text('Evet, tutuyor')); // 3.000 TL
-    await dokun(tester, find.byType(BackButton));
-    await dokun(tester, find.text('Hayır, sayacağım'));
-    await dokun(tester, find.text('Adetle say'));
-    expect(defter.acik!.adet(paraBirimleri[0]), 25);
-    await dokun(tester, find.text('İleri'));
-    expect(
-      find.text('Nakiti yeniden onayla'),
-      findsOneWidget,
-      reason: 'teslimden önceki 5.000 TL sayımla ilerledi',
-    );
-  });
 }

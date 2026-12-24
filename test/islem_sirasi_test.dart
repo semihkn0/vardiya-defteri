@@ -62,13 +62,16 @@ class _Senaryo {
   }
 
   Future<void> kapatmayiDene() async {
-    if (g.yontem != null && !g.bekliyor) {
-      await depo.vardiyaKapat(id, an);
-      acik = false;
-      defter.kapanan++;
-    } else {
-      if (g.bekliyor) defter.eskiSayimReddi++;
-      await reddedilir(() => depo.vardiyaKapat(id, an));
+    await depo.vardiyaKapat(id, an);
+    acik = false;
+    defter.kapanan++;
+    // Geçerli sayım yoksa girilen nakitlere göre kalan yazılır.
+    if (g.yontem == null || g.bekliyor) {
+      if (g.bekliyor) defter.eskiSayim++;
+      g
+        ..toplam = max(elleHesapla(g).beklenen, 0)
+        ..yontem = Yontem.toplam
+        ..toplamEski = false;
     }
   }
 
@@ -216,7 +219,7 @@ class _Defter {
 
   final String yol;
   late Depo depo;
-  int red = 0, eskiSayimReddi = 0, kapanan = 0;
+  int red = 0, eskiSayim = 0, kapanan = 0;
 
   Future<void> ac() async {
     depo = Depo(
@@ -269,7 +272,7 @@ void main() {
           await s.kontrol();
         }
         expect(defter.kapanan, greaterThan(100));
-        expect(defter.eskiSayimReddi, greaterThan(50));
+        expect(defter.eskiSayim, greaterThan(50));
       },
     );
   }
@@ -290,9 +293,16 @@ void main() {
       await depo.sayimToplamiKaydet(id, 1000_00);
       // Teslimden önceki adetlere dönüldü.
       await depo.sayimYontemiKaydet(id, SayimYontemi.adet);
-      await expectLater(
-        depo.vardiyaKapat(id, an),
-        throwsA(isA<DefterHatasi>()),
+      await depo.nakitEkle(
+        NakitTuru.giris,
+        vardiyaId: id,
+        tutarKurus: 4000_00,
+        saat: an, //
+      );
+      await depo.vardiyaKapat(id, an);
+      expect(
+        (await depo.detay(id))!.vardiya.sayilanToplamKurus,
+        1000_00,
         reason: 'teslimden önceki 4.000 TL sayımla vardiya kapandı',
       );
     },

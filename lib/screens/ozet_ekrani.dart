@@ -15,9 +15,9 @@ import '../widgets/ozet_satirlari.dart';
 import '../widgets/tema.dart';
 import 'ayarlar_ekrani.dart';
 import 'gecmis_ekrani.dart';
-import 'kapatma_ekrani.dart';
 import 'kart_detay_ekrani.dart';
 import 'nakit_ekrani.dart';
+import 'vardiya_kapat.dart';
 
 void _git(BuildContext context, Widget ekran) =>
     Navigator.push<void>(context, MaterialPageRoute(builder: (_) => ekran));
@@ -183,7 +183,7 @@ class _Ozet extends StatelessWidget {
                     minimumSize: const Size(0, 72),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
-                  onPressed: () => _git(context, const KapatmaEkrani()),
+                  onPressed: () => vardiyayiKapat(context),
                   child: const Text(
                     'Vardiyayı Kapat',
                     textAlign: TextAlign.center,

@@ -6,7 +6,6 @@ import '../widgets/diyaloglar.dart';
 import 'giris_ekrani.dart';
 import 'kart_secim_ekrani.dart';
 import 'ozet_ekrani.dart';
-import 'tutar_ekrani.dart';
 
 /// Açık vardiyada doğrudan giriş ekranı, vardiya yokken başlatma ekranı.
 class AnaEkran extends StatelessWidget {
@@ -35,19 +34,6 @@ class AnaEkran extends StatelessWidget {
 class _VardiyaYok extends StatelessWidget {
   const _VardiyaYok();
 
-  Future<void> _baslat(BuildContext context) async {
-    final defter = context.read<DefterProvider>();
-    final sonuc = await tutarSor(
-      context,
-      baslik: 'Başlangıç bozuk parası',
-      aciklama: 'Vardiyaya kaç TL bozuk parayla başlıyorsun? Yoksa boş bırak.',
-      onay: 'Vardiyayı Başlat',
-      sifirOlabilir: true,
-    );
-    if (sonuc == null || !context.mounted) return;
-    await dene(context, () => defter.vardiyaBaslat(sonuc.kurus));
-  }
-
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(20),
@@ -66,7 +52,10 @@ class _VardiyaYok extends StatelessWidget {
         SizedBox(
           height: 140,
           child: FilledButton.icon(
-            onPressed: () => _baslat(context),
+            onPressed: () => dene(
+              context,
+              () => context.read<DefterProvider>().vardiyaBaslat(0),
+            ),
             icon: const Icon(Icons.play_arrow, size: 44),
             label: const Text('Vardiya Başlat', style: TextStyle(fontSize: 28)),
           ),
