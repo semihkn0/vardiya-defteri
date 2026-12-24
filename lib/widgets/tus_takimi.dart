@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../models/para.dart';
+import 'titresim.dart';
 
 /// Bulunduğu alanı dolduran büyük sayı tuş takımı.
 class TusTakimi extends StatelessWidget {
@@ -60,7 +60,7 @@ class _Tus extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
-          HapticFeedback.selectionClick();
+          titret();
           onTus(tus);
         },
         child: Center(
@@ -108,7 +108,7 @@ class HazirTutarlar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 4),
               ),
               onPressed: () {
-                HapticFeedback.selectionClick();
+                titret();
                 onSec(kurus);
               },
               child: FittedBox(

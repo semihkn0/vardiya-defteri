@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../models/kart.dart';
 import '../models/para.dart';
 import '../widgets/diyaloglar.dart';
 import '../widgets/ozet_satirlari.dart';
+import '../widgets/titresim.dart';
 import '../widgets/tus_takimi.dart';
 
 class TutarSonucu {
@@ -87,7 +87,7 @@ class _TutarEkraniState extends State<_TutarEkrani> {
   void _tamam() {
     final kurus = _giris.isEmpty ? 0 : paraAyristir(_giris);
     if (kurus == null || kurus == 0) {
-      HapticFeedback.heavyImpact();
+      titret();
       setState(() {
         _giris = '';
         _uyari = true;

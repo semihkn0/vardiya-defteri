@@ -12,6 +12,7 @@ import '../providers/defter_provider.dart';
 import '../widgets/ana_sayfa_dugmesi.dart';
 import '../widgets/diyaloglar.dart';
 import '../widgets/tema.dart';
+import '../widgets/titresim.dart';
 import '../widgets/tus_takimi.dart';
 import 'ozet_ekrani.dart';
 import 'unutulan_vardiya.dart';
@@ -70,7 +71,7 @@ class _GirisEkraniState extends State<GirisEkrani> {
           _sonKayittanBeri.elapsedMilliseconds < 600) {
         return;
       }
-      HapticFeedback.heavyImpact();
+      titret();
       setState(() {
         _giris = '';
         _uyari = true;
@@ -85,7 +86,7 @@ class _GirisEkraniState extends State<GirisEkrani> {
           ? 'Alışılmadık bir tutar. Doğru mu?'
           : null;
       if (soru != null) {
-        HapticFeedback.heavyImpact();
+        titret();
         final eklensin = await onayla(
           context,
           baslik: paraBicimle(kurus),
@@ -106,7 +107,7 @@ class _GirisEkraniState extends State<GirisEkrani> {
         if (_giris.isEmpty) setState(() => _giris = yazilan);
         return;
       }
-      HapticFeedback.mediumImpact();
+      titret();
       _sonKayittanBeri
         ..reset()
         ..start();
