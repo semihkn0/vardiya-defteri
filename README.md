@@ -6,9 +6,41 @@ Benzin istasyonunda çalışan bir pompacının vardiya boyunca kart fişlerini 
 - Kayıtlar yalnızca telefonda durur ve yedeği yoktur. Telefon kaybolursa, değişirse ya da uygulama silinirse kayıtlar geri getirilemez.
 - Kart numarası veya müşteri bilgisi tutmaz.
 
+## Ekranlar
+
+| Giriş (ana sayfa) | Özet | Tüm Fişler | Koyu ekran |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/ekran/giris.png" width="200" alt="Giriş (ana sayfa)"> | <img src="docs/ekran/ozet.png" width="200" alt="Özet"> | <img src="docs/ekran/fisler.png" width="200" alt="Tüm Fişler"> | <img src="docs/ekran/giris_koyu.png" width="200" alt="Koyu ekran"> |
+
+| Kapatma: fişler | Kapatma: nakit | Kapatma: sonuç | Aylık özet |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/ekran/kapatma.png" width="200" alt="Kapatma: fişler"> | <img src="docs/ekran/nakit.png" width="200" alt="Kapatma: nakit"> | <img src="docs/ekran/sonuc.png" width="200" alt="Kapatma: sonuç"> | <img src="docs/ekran/aylik.png" width="200" alt="Aylık özet"> |
+
+Resimlerdeki kayıtlar örnektir.
+
+## Nasıl kullanılır?
+
+1. **Vardiya Başlat**'a dokun, başlangıçtaki bozuk parayı yaz.
+2. Her satışta önce tutarı yaz, sonra fişin çıktığı bankaya ya da **Nakit**'e dokun. Ayrı bir kaydet düğmesi yoktur; son kayıt üstte bankasının renginde görünür.
+3. Yanlış basarsan **Geri Al**: kayıt silinir, tutar kutuya geri gelir. Daha eski kayıtlar **Özet > Tüm Fişler** listesinden kalemle düzeltilir.
+4. Kasaya para verince **Özet > Kasaya Teslim**.
+5. Vardiya bitince **Özet > Vardiyayı Kapat**: fişleri karşılaştır, nakiti onayla ya da say, pompa satışını yaz.
+
+Kapanan vardiyalar ve aylık toplamlar **Geçmiş**'tedir. Kapalı vardiya oradan paylaşılabilir ya da düzeltmek için yeniden açılabilir.
+
+### Yanlış girişe karşı
+
+Uygulama şu durumlarda kaydetmeden önce sorar:
+
+- Aynı tutar aynı yere 30 saniye içinde yeniden girilirse (teslimde 2 dakika).
+- Tutar 50 TL'nin altında ya da 10.000 TL ve üzerindeyse.
+- Teslim, elde olması gereken nakitten fazlaysa.
+
+Vardiya 14 saatten uzun açık kalırsa hatırlatır. Yeniden açılan eski vardiyanın tarihi giriş ekranının üstünde turuncu yazar; açık unutulursa o da sorulur.
+
 ## Telefona ilk kurulum
 
-1. `app-release.apk` dosyasını telefona gönder (WhatsApp, USB veya Drive).
+1. `VardiyaDefteri-<sürüm>.apk` dosyasını telefona gönder (WhatsApp, USB veya Drive).
 2. Telefonda dosyaya dokun.
 3. Android "bilinmeyen uygulama" uyarısı verirse, dosyayı açtığın uygulama için **Bu kaynaktan izin ver** seçeneğini aç ve geri dön.
 4. **Yükle**'ye dokun. Play Protect sorarsa uygulamayı yine de yüklemeyi seç.
@@ -26,7 +58,7 @@ Yeni APK'yı telefona gönder, dokun ve **Güncelle**'yi seç.
 
 ## Koyu ekran (gece)
 
-Özet ekranının üstündeki ay/güneş düğmesi koyu ve açık ekran arasında geçiş yapar. Seçim yapılmadıysa uygulama telefonun temasına uyar. Düğmeyle seçilen ekran hatırlanır; yeniden telefona uyması için **Ayarlar > Ekran** bölümünden "Telefon" seçilir.
+Uygulama telefonun temasına uyar. Özet ekranının üstündeki ay/güneş düğmesi koyu ve açık ekran arasında geçiş yapar. Düğmeyle seçilen ekran hatırlanır; yeniden telefona uyması için **Ayarlar > Ekran** bölümünden "Telefon" seçilir.
 
 ## Hesap nasıl yapılıyor?
 
@@ -91,6 +123,7 @@ flutter build apk --release
 | `lib/providers` | Ekranların durumu (provider) |
 | `lib/screens` | Ekranlar |
 | `lib/widgets` | Ortak arayüz parçaları |
+| `docs/ekran` | Bu sayfadaki ekran resimleri |
 | `test` | Hesap, veritabanı ve ekran testleri |
 
 Tutarlar her yerde kuruş cinsinden tam sayıdır; `double` kullanılmaz.
