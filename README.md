@@ -102,6 +102,10 @@ flutter build apk --release
 
 `key.properties` yoksa APK **imzasız** çıkar ve telefona kurulamaz.
 
+## Otomatik test
+
+Her gönderimde GitHub `flutter analyze` ve `flutter test` çalıştırır (`.github/workflows/test.yml`); sonuç deponun **Actions** sekmesindedir. APK üretmez. Flutter yükseltilirse dosyadaki `flutter-version` da yükseltilmelidir.
+
 ## Yeni sürüm çıkarma
 
 1. `pubspec.yaml` içindeki sürümü artır: `1.0.0+1` → `1.0.1+2`. `+` işaretinden sonraki sayı her sürümde büyümelidir.

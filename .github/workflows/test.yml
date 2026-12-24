@@ -1,0 +1,34 @@
+name: Test
+
+# Her gönderimde analiz ve testler. APK üretmez, imza anahtarı gerekmez.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Arka arkaya gönderimde yalnızca sonuncusu denenir.
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Eylemler sürüm etiketi yerine commit'e sabitlenir; etiket sonradan değişebilir.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          # Bilgisayardaki Flutter yükseltilince burası da yükseltilir.
+          flutter-version: 3.47.2
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
