@@ -230,23 +230,19 @@ void main() {
     expect(sor(202, son: 200, bitis: bitis), isTrue);
   });
 
-  test('30 saniye içindeki aynı fiş yakalanır', () {
-    final fisler = _detay(
-      fisler: {
-        1: [50000],
-      },
-    ).fisler;
-    bool tekrar(int kart, int tutar, Duration sonra) => tekrarFisMi(
-      fisler,
-      kartId: kart,
-      tutarKurus: tutar,
-      simdi: _baslangic.add(sonra),
-    );
-    expect(tekrar(1, 50000, const Duration(seconds: 5)), isTrue);
-    expect(tekrar(1, 50000, const Duration(seconds: 30)), isTrue);
-    expect(tekrar(1, 50000, const Duration(seconds: 31)), isFalse);
-    expect(tekrar(1, 50001, Duration.zero), isFalse);
-    expect(tekrar(2, 50000, Duration.zero), isFalse);
+  test('peş peşe aynı kayıtlar 30 saniyelik aralarla sayılır', () {
+    int say(List<int> saniyeler, int son) => pesPeseSayisi([
+      for (final s in saniyeler) _baslangic.add(Duration(seconds: s)),
+    ], _baslangic.add(Duration(seconds: son)));
+    expect(say([0], 0), 1);
+    expect(say([0, 5], 5), 2);
+    expect(say([0, 30], 30), 2);
+    expect(say([0, 31], 31), 1);
+    // Aralar kısaysa deste uzasa da sayılır; sıra önemli değildir.
+    expect(say([75, 0, 25, 50, 100], 100), 5);
+    // Uzun ara desteyi keser, sonraki kayıtlar sayılmaz.
+    expect(say([0, 10, 60, 70, 80], 70), 2);
+    expect(say([0, 0, 0], 0), 3);
   });
 
   test('aylık özet açık ve fazlayı ayrı toplar', () {

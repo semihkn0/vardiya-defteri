@@ -147,17 +147,15 @@ void main() {
     expect(metin(tester, 'kartToplami'), '1 fiş · 1.250,50 TL');
     expect(metin(tester, 'sonKayit'), '✓ Akbank · 1.250,50 TL');
 
-    // Aynı tutar 20 saniye sonra: uyarır, "Hayır" eklemez, "Evet" ekler.
+    // Aynı tutar 20 saniye sonra: sormadan ekler, kutuda uyarır.
     saat = saat.add(const Duration(seconds: 20));
-    final uyari = find.textContaining('Bunu az önce girdin');
+    final uyari = find.byKey(const Key('tekrar'));
+    expect(uyari, findsNothing);
     await yaz(tester, '1250,5');
     await dokun(tester, find.text('Akbank'));
-    expect(uyari, findsOneWidget);
-    await dokun(tester, find.text('Hayır'));
-    expect(defter.acik!.fisler, hasLength(1));
-    await dokun(tester, find.text('Akbank'));
-    await dokun(tester, find.text('Evet, ekle'));
     expect(defter.acik!.fisler, hasLength(2));
+    expect(metin(tester, 'sonKayit'), '✓ Akbank · 1.250,50 TL');
+    expect(metin(tester, 'tekrar'), 'Aynısından 2. fiş');
 
     // Geri Al yalnızca son fişi siler, sonra düğme kaybolur.
     await dokun(tester, find.text('Geri Al'));
@@ -458,8 +456,9 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Sil'));
     await yaz(tester, '1000');
     await dokun(tester, find.text('Nakit'));
-    expect(find.textContaining('Bunu az önce girdin'), findsOneWidget);
-    await dokun(tester, find.text('Hayır'));
+    expect(metin(tester, 'tekrar'), 'Aynısından 2. satış');
+    await dokun(tester, find.text('Geri Al'));
+    expect(defter.hesap!.alinanNakit.kurus, 125050);
 
     // Listeden düzeltme: 1.000 -> 900
     await dokun(tester, find.text('Özet'));
@@ -918,19 +917,25 @@ void main() {
       expect(metin(tester, 'giris'), '30 TL');
     });
 
-    testWidgets('az önce girilen ve alışılmadık tutar sorulur', (tester) async {
+    testWidgets('aynı tutar durdurmaz, alışılmadık tutar sorulur', (
+      tester,
+    ) async {
       await girisAc(tester);
       await dokun(tester, find.text('500'));
       await dokun(tester, find.text('Akbank'));
+      expect(find.byKey(const Key('tekrar')), findsNothing);
+      for (var i = 2; i <= 5; i++) {
+        await dokun(tester, find.text('500'));
+        await dokun(tester, find.text('Akbank'));
+        expect(defter.acik!.fisler, hasLength(i));
+        expect(metin(tester, 'tekrar'), 'Aynısından $i. fiş');
+      }
+      expect(defter.hesap!.kartToplamKurus, 250000);
+      // Aynı tutar başka bankada tekrar sayılmaz.
       await dokun(tester, find.text('500'));
-      await dokun(tester, find.text('Akbank'));
-      expect(find.textContaining('Bunu az önce girdin'), findsOneWidget);
-      await dokun(tester, find.text('Hayır'));
-      expect(defter.acik!.fisler, hasLength(1));
-      expect(metin(tester, 'giris'), '500 TL');
-      // Aynı tutar başka bankaya sorulmadan girer.
       await dokun(tester, find.text('Paro'));
-      expect(defter.acik!.fisler, hasLength(2));
+      expect(defter.acik!.fisler, hasLength(6));
+      expect(find.byKey(const Key('tekrar')), findsNothing);
 
       await yaz(tester, '10000');
       await dokun(tester, find.text('Nakit'));

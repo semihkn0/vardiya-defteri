@@ -6,6 +6,9 @@ const Color tehlikeRengi = Color(0xFFB71C1C);
 /// Nakitin rengi. Kart renklerinden hiçbiriyle aynı değildir.
 const Color nakitRengi = Color(0xFF37474F);
 
+/// "Aynısından 2. fiş" uyarısı. Hiçbir bankanın rengi bu kadar açık değildir.
+const Color tekrarRengi = Color(0xFFFFC107);
+
 /// Gündüz, güneş altında: beyaz zemin, siyah yazı.
 ThemeData acikTema() => _tema(
   ColorScheme.fromSeed(

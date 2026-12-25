@@ -180,13 +180,6 @@ class DefterProvider extends ChangeNotifier {
 
   // --- Fişler ---
 
-  bool tekrarMi(int kartId, int tutarKurus) => tekrarFisMi(
-    _acik?.fisler ?? const [],
-    kartId: kartId,
-    tutarKurus: tutarKurus,
-    simdi: simdi(),
-  );
-
   Future<Fis> fisEkle(int kartId, int tutarKurus, {String? not}) => _yaz(
     () => depo.fisEkle(
       vardiyaId: _vardiyaId,
@@ -210,12 +203,6 @@ class DefterProvider extends ChangeNotifier {
   Future<void> fisSil(Fis fis) => _yaz(() => depo.fisSil(fis));
 
   // --- Nakit ---
-
-  bool tekrarNakit(int tutarKurus) => tekrarNakitMi(
-    _acik?.nakitGirisleri ?? const [],
-    tutarKurus: tutarKurus,
-    simdi: simdi(),
-  );
 
   bool tekrarTeslim(int tutarKurus) => tekrarNakitMi(
     _acik?.teslimler ?? const [],

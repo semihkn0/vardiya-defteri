@@ -168,12 +168,6 @@ void main() {
 
       Future<void> kaydet(int hedef) async {
         final kurus = kutu;
-        final tekrar = kayitlar.any(
-          (k) =>
-              k.hedef == hedef &&
-              k.kurus == kurus &&
-              saat.difference(k.saat) <= const Duration(seconds: 30),
-        );
         final tuhaf = kurus < 50_00 || kurus >= 10000_00;
         // Ara sıra aynı düğmeye peş peşe iki kez basılır.
         await tester.tap(find.text(adlar[hedef]));
@@ -181,11 +175,11 @@ void main() {
         await bekle(tester);
         expect(
           find.text('Evet, ekle').evaluate().isNotEmpty,
-          kurus > 0 && (tekrar || tuhaf),
+          kurus > 0 && tuhaf,
           reason: '$yapilanlar',
         );
         if (kurus == 0) return;
-        if (tekrar || tuhaf) {
+        if (tuhaf) {
           final evet = r.nextInt(3) > 0;
           await dokun(tester, find.text(evet ? 'Evet, ekle' : 'Hayır'));
           if (!evet) return;
@@ -194,7 +188,24 @@ void main() {
             ? defter.acik!.nakitGirisleri.map((n) => n.id)
             : defter.acik!.fisler.map((f) => f.id);
         son = _Kayit(hedef, kurus, saat, idler.reduce(max));
+        // Uyarı kaydı durdurmaz; sayısı geriye doğru elle sayılır.
+        var kacinci = 1;
+        var sonraki = saat;
+        for (final k in kayitlar.reversed) {
+          if (k.hedef != hedef || k.kurus != kurus) continue;
+          if (sonraki.difference(k.saat).inSeconds > 30) break;
+          kacinci++;
+          sonraki = k.saat;
+        }
         kayitlar.add(son!);
+        final uyari = find.byKey(const Key('tekrar'));
+        expect(uyari, kacinci > 1 ? findsOneWidget : findsNothing);
+        if (kacinci > 1) {
+          expect(
+            tester.widget<Text>(uyari).data,
+            'Aynısından $kacinci. ${hedef == 0 ? 'satış' : 'fiş'}',
+          );
+        }
         kutu = 0;
       }
 

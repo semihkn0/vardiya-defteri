@@ -201,25 +201,29 @@ const Duration teslimTekrarSuresi = Duration(minutes: 2);
 bool _azOnceMi(DateTime saat, DateTime simdi, Duration sure) =>
     simdi.difference(saat).abs() <= sure;
 
-/// Aynı karta az önce aynı tutar girilmiş mi?
-bool tekrarFisMi(
-  Iterable<Fis> fisler, {
-  required int kartId,
-  required int tutarKurus,
-  required DateTime simdi,
-}) => fisler.any(
-  (f) =>
-      f.kartId == kartId &&
-      f.tutarKurus == tutarKurus &&
-      _azOnceMi(f.saat, simdi, tekrarSuresi),
-);
+/// Aynı yere aynı tutarla girilmiş kayıtların saatlerinden, [son] ile biten
+/// ve araları [tekrarSuresi]ni geçmeyenlerin sayısı; [son] da sayılır.
+int pesPeseSayisi(Iterable<DateTime> saatler, DateTime son) {
+  final sirali = [
+    for (final s in saatler)
+      if (!s.isAfter(son)) s,
+  ]..sort((a, b) => b.compareTo(a));
+  var sayi = 0;
+  var onceki = son;
+  for (final s in sirali) {
+    if (!_azOnceMi(s, onceki, tekrarSuresi)) break;
+    sayi++;
+    onceki = s;
+  }
+  return sayi;
+}
 
 /// Son [sure] içinde aynı nakit tutarı girilmiş mi?
 bool tekrarNakitMi(
   Iterable<NakitKaydi> kayitlar, {
   required int tutarKurus,
   required DateTime simdi,
-  Duration sure = tekrarSuresi,
+  required Duration sure,
 }) => kayitlar.any(
   (n) => n.tutarKurus == tutarKurus && _azOnceMi(n.saat, simdi, sure),
 );

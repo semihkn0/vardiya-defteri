@@ -32,9 +32,11 @@ Vardiya açık değilken başlangıç ekranında son 30 vardiya durur: dokununca
 
 Uygulama şu durumlarda kaydetmeden önce sorar:
 
-- Aynı tutar aynı yere 30 saniye içinde yeniden girilirse (teslimde 2 dakika).
+- Aynı tutar 2 dakika içinde yeniden teslim edilirse.
 - Tutar 50 TL'nin altında ya da 10.000 TL ve üzerindeyse.
 - Teslim, elde olması gereken nakitten fazlaysa.
+
+Aynı yere 30 saniye içinde aynı tutar yeniden girilirse sormaz, kaydeder; son kayıt kutusu sarıya dönüp "Aynısından 2. fiş" yazar.
 
 Vardiya 14 saatten uzun açık kalırsa hatırlatır. Yeniden açılan eski vardiyanın tarihi giriş ekranının üstünde turuncu yazar; açık unutulursa o da sorulur.
 

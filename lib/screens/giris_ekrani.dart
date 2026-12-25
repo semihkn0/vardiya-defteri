@@ -25,6 +25,9 @@ typedef _Kayit = ({
   String ad,
   Color renk,
   int kurus,
+
+  /// Peş peşe aynı yere aynı tutar girildiyse uyarı, yoksa null.
+  String? tekrar,
   Future<void> Function() sil,
 });
 
@@ -61,7 +64,6 @@ class _GirisEkraniState extends State<GirisEkrani> {
 
   Future<void> _kaydet({
     required String ad,
-    required bool Function(int kurus) tekrarMi,
     required Future<_Yer> Function(int kurus) ekle,
   }) async {
     if (_mesgul) return;
@@ -80,17 +82,12 @@ class _GirisEkraniState extends State<GirisEkrani> {
     }
     setState(() => _mesgul = true);
     try {
-      final soru = tekrarMi(kurus)
-          ? 'Bunu az önce girdin, yine de eklensin mi?'
-          : alisilmadikTutarMi(kurus)
-          ? 'Alışılmadık bir tutar. Doğru mu?'
-          : null;
-      if (soru != null) {
+      if (alisilmadikTutarMi(kurus)) {
         titret();
         final eklensin = await onayla(
           context,
           baslik: paraBicimle(kurus),
-          mesaj: '$ad\n\n$soru',
+          mesaj: '$ad\n\nAlışılmadık bir tutar. Doğru mu?',
           evet: 'Evet, ekle',
           hayir: 'Hayır',
         );
@@ -149,6 +146,13 @@ class _GirisEkraniState extends State<GirisEkrani> {
           ad: 'Nakit',
           renk: nakitRengi,
           kurus: n.tutarKurus,
+          tekrar: _tekrar(
+            detay.nakitGirisleri
+                .where((d) => d.tutarKurus == n.tutarKurus)
+                .map((d) => d.saat),
+            n.saat,
+            'satış',
+          ),
           sil: () => defter.nakitSil(n),
         );
       }
@@ -161,10 +165,29 @@ class _GirisEkraniState extends State<GirisEkrani> {
         ad: kart.ad,
         renk: Color(kart.renk),
         kurus: f.tutarKurus,
+        tekrar: _tekrar(
+          detay.fisler
+              .where(
+                (d) => d.kartId == f.kartId && d.tutarKurus == f.tutarKurus,
+              )
+              .map((d) => d.saat),
+          f.saat,
+          'fiş',
+        ),
         sil: () => defter.fisSil(f),
       );
     }
     return null;
+  }
+
+  /// Durdurmaz, yalnızca gösterir: aynı fiş unutulup yeniden yazılmış olabilir.
+  static String? _tekrar(
+    Iterable<DateTime> saatler,
+    DateTime son,
+    String birim,
+  ) {
+    final sayi = pesPeseSayisi(saatler, son);
+    return sayi > 1 ? 'Aynısından $sayi. $birim' : null;
   }
 
   void _ozet() => Navigator.push<void>(
@@ -289,7 +312,6 @@ class _GirisEkraniState extends State<GirisEkrani> {
                                     soluk: soluk,
                                     onTap: () => _kaydet(
                                       ad: kart.ad,
-                                      tekrarMi: (k) => defter.tekrarMi(id, k),
                                       ekle: (k) async {
                                         final fis = await defter.fisEkle(id, k);
                                         return (nakit: false, id: fis.id);
@@ -322,7 +344,6 @@ class _GirisEkraniState extends State<GirisEkrani> {
                             soluk: soluk,
                             onTap: () => _kaydet(
                               ad: 'Nakit',
-                              tekrarMi: defter.tekrarNakit,
                               ekle: (k) async {
                                 await defter.nakitEkle(NakitTuru.giris, k);
                                 final kayit = defter.acik!.nakitGirisleri
@@ -460,7 +481,8 @@ class _HedefDugmesi extends StatelessWidget {
 }
 
 /// Son kaydı bankasının renginde ve adıyla gösterir; yanlış banka hemen fark
-/// edilsin.
+/// edilsin. Aynı kayıt peş peşe girildiyse sarıya döner, bankanın rengi
+/// solunda şerit olarak kalır.
 class _SonKutusu extends StatelessWidget {
   const _SonKutusu({
     required this.son,
@@ -478,30 +500,50 @@ class _SonKutusu extends StatelessWidget {
     final geriAlinan = this.geriAlinan;
     // Yeri boş durur; ilk kayıtta tuşlar kayıp parmağın altından kaçmasın.
     if (son == null && geriAlinan == null) return const SizedBox(height: 56);
-    final renk = son == null ? null : ustYazi(son.renk);
+    final tekrar = son?.tekrar;
+    final zemin = tekrar != null ? tekrarRengi : son?.renk;
+    final renk = zemin == null ? null : ustYazi(zemin);
     return Container(
       height: 56,
-      padding: const EdgeInsets.only(left: 14),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: son?.renk ?? Theme.of(context).colorScheme.surfaceContainerLow,
+        color: zemin ?? Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
+          if (tekrar != null)
+            Container(width: 10, height: 56, color: son!.renk),
+          SizedBox(width: tekrar != null ? 8 : 14),
           Expanded(
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(
-                son != null
-                    ? '✓ ${son.ad} · ${paraBicimle(son.kurus)}'
-                    : '${paraBicimle(geriAlinan!)} geri alındı',
-                key: const Key('sonKayit'),
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: renk,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    son != null
+                        ? '✓ ${son.ad} · ${paraBicimle(son.kurus)}'
+                        : '${paraBicimle(geriAlinan!)} geri alındı',
+                    key: const Key('sonKayit'),
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: renk,
+                    ),
+                  ),
+                  if (tekrar != null)
+                    Text(
+                      tekrar,
+                      key: const Key('tekrar'),
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: renk,
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
